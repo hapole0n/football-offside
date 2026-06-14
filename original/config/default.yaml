@@ -1,0 +1,33 @@
+model:
+  path: yolo11n.pt
+  confidence: 0.25
+  iou: 0.45
+  device:
+
+analysis:
+  # Direction in which the attacking team moves on the image/video.
+  # Use "right" if the attacking goal is on the right side, otherwise "left".
+  direction: right
+
+  # auto chooses the team of the most advanced player.
+  # After inspecting the annotated image, this can be changed to team_a or team_b.
+  attacking_team: auto
+
+  # auto chooses the most advanced attacking player.
+  # After the first run, use a visible player id, for example 7.
+  attacker_index: auto
+
+  borderline_px: 25
+  high_risk_px: 55
+
+  # For videos the program analyzes every N-th frame.
+  frame_step: 15
+
+clustering:
+  # DBSCAN parameters for spatial grouping of detected players.
+  spatial_eps_px: 85
+  min_samples: 2
+
+output:
+  draw_detection_ids: true
+  save_video_frames: true
