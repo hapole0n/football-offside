@@ -8,7 +8,7 @@
 [![Licencja: MIT](https://img.shields.io/badge/license-MIT-000080)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-008080)
 
-Program dostaje jedno zdjęcie z meczu, znajduje na nim boisko, rysuje linię spalonego w perspektywie i podaje, o ile centymetrów napastnik jest przed nią. Podaje też, jak duży może być błąd tej liczby. Gdy przewaga jest mniejsza od błędu, odpowiedź brzmi `close`, czyli za blisko, żeby rozstrzygnąć.
+Program dostaje jedno zdjęcie z meczu, znajduje na nim boisko, rysuje linię spalonego w perspektywie i podaje, o ile centymetrów napastnik ją wyprzedza. Podaje też, jak duży może być błąd tej liczby. Gdy przewaga jest mniejsza od błędu, odpowiedź brzmi `close`, czyli za blisko, żeby rozstrzygnąć.
 
 Sprawdziłem to na 10 000 symulowanych sytuacji, w których prawda jest znana. Połowa zmierzonych przewag różni się od prawdy najwyżej o 12 cm, a 95 % najwyżej o 40 cm. Jednoznaczna decyzja była błędna w 17 przypadkach (0,17 %), a 24 % sytuacji program zostawił bez rozstrzygnięcia. Moja pierwsza wersja z czerwca 2026 myliła się w 33 % tych samych sytuacji.
 
@@ -92,7 +92,7 @@ offside check runs/sim/scene_00.png --out runs/sim/checked.png
 pytest
 ```
 
-Odpowiedź dla tego obrazu, na którym napastnik jest naprawdę 111 cm za linią:
+Odpowiedź dla tego obrazu, na którym napastnik jest naprawdę cofnięty o 111 cm względem linii:
 
 ```text
 onside: two opponents are closer to the goal line or level
@@ -132,7 +132,7 @@ Pomysły na później: rozdzielanie zawodników, którzy się zasłaniają, drug
 
 ## O projekcie
 
-To mały własny projekt. Pierwsza wersja jest z 14 czerwca 2026: YOLO11n znajdował zawodników i piłkę, k-średnich dzieliło ich na drużyny, a linia przechodziła przez przedostatniego obrońcę. Wszystko poza `original/` powstało w grudniu 2026. Cztery obrazy testowe pierwszej wersji były klatkami z transmisji telewizyjnych, dlatego ich tu nie ma.
+To mały własny projekt. Pierwsza wersja jest z 14 czerwca 2026: YOLO11n znajdował zawodników i piłkę, algorytm k-średnich dzielił ich na drużyny, a linia przechodziła przez przedostatniego obrońcę. Wszystko poza `original/` powstało w grudniu 2026. Cztery obrazy testowe pierwszej wersji były klatkami z transmisji telewizyjnych, dlatego ich tu nie ma.
 
 Pliki z `original/` trafiły do gita w grudniu 2026, a każdy commit ma datę swoich plików. Wszystko inne ma datę dnia, w którym powstało.
 
