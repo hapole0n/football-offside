@@ -4,7 +4,7 @@
   "decisions": 174,
   "angle": 299,
   "zoom": 22,
-  "pictures": 439
+  "pictures": 378
  },
  "body": {
   "bias": [
@@ -615,15 +615,15 @@
   "line_shift_median_cm": 2.4,
   "line_shift_p95_cm": 8.3,
   "decisions": {
-   "right": 72,
-   "open": 125,
-   "wrong": 3
+   "right": 63,
+   "open": 135,
+   "wrong": 2
   },
   "open_because": {
-   "no attacker found apart from the one with the ball": 46,
+   "nobody found at the ball, so the attacking team is not known, give --team": 46,
    "lines not found": 4,
    "too close": 16,
-   "players hide each other closer to the goal line": 59
+   "players hide each other closer to the goal line": 69
   }
  }
 }
