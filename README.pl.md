@@ -58,7 +58,7 @@ flowchart LR
 
 ![Szukanie boiska krok po kroku: trawa, białe linie, próby, dopasowane boisko](docs/assets/find_lines.webp)
 
-**Boisko.** Program bierze dwie płaskie i dwie strome białe linie i sprawdza je jako każdą możliwą parę prawdziwych linii boiska. Jedna próba daje cztery przecięcia, a z nich homografię. Próby, które wymagałyby niemożliwej kamery, odpadają, a pozostałe program porównuje z białymi pikselami i najlepszą dopasowuje do nich wszystkich. Na 200 narysowanych obrazach znalazł boisko w 196, a w 4 odmówił. Linia spalonego była przesunięta o 2,4 cm (mediana), w 95 % przypadków o mniej niż 8,3 cm.
+**Boisko.** Program bierze dwie płaskie i dwie strome białe linie i sprawdza je jako każdą możliwą parę prawdziwych linii boiska. Jedna próba daje cztery przecięcia, a z nich homografię. Próby, które wymagałyby niemożliwej kamery, odpadają, a pozostałe program porównuje z białymi pikselami i najlepszą dopasowuje do nich wszystkich. Na 200 narysowanych obrazach znalazł boisko w 197, a w 3 odmówił. Linia spalonego była przesunięta o 2,1 cm (mediana), w 95 % przypadków o mniej niż 11,7 cm.
 
 **Błąd.** Dopasowanie daje osiem liczb i ich kowariancję. Błąd kamery przesuwa napastnika i obrońcę prawie tak samo, dlatego błąd przewagi liczę dla różnicy, a nie dla każdego z nich osobno. Do tego dochodzą brzegi ramek i nieznana część ciała, dopasowana na 4005 symulowanych zawodnikach z innym ziarnem losowym.
 
@@ -66,7 +66,7 @@ flowchart LR
 
 **Zawodnicy.** Detektorem może być wszystko, co zwraca ramki. Dołączony detektor szuka na trawie rzeczy, które nie są trawą, i jest przeznaczony do narysowanych obrazów. Do zdjęć służy adapter modeli YOLO w formacie ONNX i drugi dla biblioteki Ultralytics.
 
-Z samych pikseli, z tym prostym detektorem, 200 obrazów dało 63 decyzje dobre, 2 błędne i 135 nierozstrzygniętych. W 69 z tych ostatnich zawodnicy się zasłaniają, a w 46 nikogo nie było przy piłce, więc nie było wiadomo, kto atakuje.
+Z samych pikseli, z tym prostym detektorem, 200 obrazów dało 71 dobrych decyzji, żadnej błędnej i 129 nierozstrzygniętych. W 69 z tych ostatnich zawodnicy się zasłaniają, a w 37 program nikogo nie znalazł przy piłce, więc nie było wiadomo, kto atakuje. Wcześniejszy przebieg na 200 innych obrazach dał 2 błędne decyzje. Poprawiłem ich przyczyny, są w tabeli niżej, i zmierzyłem wszystko jeszcze raz na nowych obrazach.
 
 ## Co poszło nie tak i co zmieniłem
 
@@ -78,6 +78,8 @@ Z samych pikseli, z tym prostym detektorem, 200 obrazów dało 63 decyzje dobre,
 | czerwiec 2026 | piłki nie znaleziono, a wynik i tak mówił o wysokim ryzyku spalonego | `cannot tell` |
 | czerwiec 2026 | bramkarz i sędzia trafiali na siłę do jednej z dwóch drużyn | trzeci kolor jest osobno |
 | ta wersja | dwóch zawodników w jednej ramce miało pomieszany kolor koszulki, program brał ich za sędziego i pewnie ogłaszał brak spalonego | zasłaniający się zawodnicy blokują decyzję, `tests/test_picture.py` |
+| ta wersja | trzech zawodników w jednej ramce: liczył się tylko ten z przodu, choć ten z tyłu był bliżej bramki | ramka sięga tak daleko, jak może stać jej ostatni zawodnik |
+| ta wersja | bramkarz wzięty za zawodnika z pola był liczony dwa razy, raz na zdjęciu i raz poza nim | przeciwnik bliżej niż 11 m od linii bramkowej liczy się jako bramkarz |
 | ta wersja | homografia nie ma skali, a kod rysujący oczekiwał metrów, więc linie boiska uchodziły za zawodników | skala jest ustalana przed rysowaniem |
 
 ## Uruchomienie
@@ -107,7 +109,7 @@ offside check runs/sim/scene_00.png --points corner-far=814,218 box-front-far=56
 
 Z modelem YOLO11 wyeksportowanym do ONNX: `pip install -e ".[onnx]"`, a potem `--model yolo11n.onnx`. Opcja `--attack left` jest dla bramki po lewej stronie, a `--boxes plik.json` przyjmuje własne ramki.
 
-Polecenie `offside study` powtarza wszystkie liczby z tej strony i zapisuje je w [results.json](results.json). Na dwóch współdzielonych rdzeniach trwało to 15 minut. Notatnik [notebooks/offside.ipynb](notebooks/offside.ipynb) pokazuje jedną sytuację z obrazami.
+Polecenie `offside study` powtarza wszystkie liczby z tej strony i zapisuje je w [results.json](results.json). Na dwóch współdzielonych rdzeniach trwało to 17 minut. Notatnik [notebooks/offside.ipynb](notebooks/offside.ipynb) pokazuje jedną sytuację z obrazami.
 
 ## Struktura
 

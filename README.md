@@ -58,7 +58,7 @@ flowchart LR
 
 ![The search for the pitch step by step: grass, white lines, trials, the fitted pitch](docs/assets/find_lines.webp)
 
-**The pitch.** The finder takes two flat and two steep white lines and tries them as every pair of real pitch lines. A trial gives four crossings and so a homography. Trials that need an impossible camera are dropped, the others are compared with the white pixels, and the best one is fitted to all of them. On 200 drawn pictures it found the pitch in 196 and refused 4. The offside line was 2.4 cm off (median), and 95 % were below 8.3 cm.
+**The pitch.** The finder takes two flat and two steep white lines and tries them as every pair of real pitch lines. A trial gives four crossings and so a homography. Trials that need an impossible camera are dropped, the others are compared with the white pixels, and the best one is fitted to all of them. On 200 drawn pictures it found the pitch in 197 and refused 3. The offside line was 2.1 cm off (median), and 95 % were below 11.7 cm.
 
 **The error.** The fit gives eight numbers and their covariance. The camera shifts the attacker and the defender almost equally, so the error of the lead is calculated for the difference and not for each of them alone. To this I add the edges of the boxes and the unknown part of the body, which was fitted on 4005 simulated players with a different seed.
 
@@ -66,7 +66,7 @@ flowchart LR
 
 **The players.** A detector is anything that returns boxes. The one that is included looks for things on the grass that are not grass, and it is made for drawn pictures. For photos there is an adapter for YOLO models in ONNX and one for Ultralytics.
 
-From pixels alone, with that simple detector, the 200 pictures gave 63 right decisions, 2 wrong ones and 135 open ones. In 69 of the open ones players hide each other, in 46 nobody was found at the ball, so the attacking team was not known.
+From pixels alone, with that simple detector, the 200 pictures gave 71 right decisions, no wrong one and 129 open ones. In 69 of the open ones players hide each other, in 37 nobody was found at the ball, so the attacking team was not known. An earlier run on 200 other pictures gave 2 wrong decisions. I corrected their causes, they are in the table below, and measured again on new pictures.
 
 ## What went wrong and what I changed
 
@@ -78,6 +78,8 @@ From pixels alone, with that simple detector, the 200 pictures gave 63 right dec
 | June 2026 | no ball found, and still a high risk of offside | `cannot tell` |
 | June 2026 | goalkeeper and referee were forced into one of two teams | a third colour is kept apart |
 | this version | two players in one box had a mixed shirt colour, were taken for a referee and gave a clear onside | players who hide each other block the decision, `tests/test_picture.py` |
+| this version | three players in one box: only the front one was considered, although the one at the back was closer to the goal | the box counts as far as its last player can reach |
+| this version | a goalkeeper taken for a field player was counted twice, once in the picture and once outside it | an opponent within 11 m of the goal line counts as the goalkeeper |
 | this version | a homography has no scale, the drawing code expected metres, so painted lines were taken for players | the scale is set before drawing |
 
 ## Run it
@@ -107,7 +109,7 @@ offside check runs/sim/scene_00.png --points corner-far=814,218 box-front-far=56
 
 With a YOLO11 model that you exported to ONNX: `pip install -e ".[onnx]"`, then `--model yolo11n.onnx`. `--attack left` is for the goal on the left, `--boxes file.json` takes your own boxes.
 
-`offside study` repeats every number on this page and writes [results.json](results.json). It took 15 minutes on two shared cores. [notebooks/offside.ipynb](notebooks/offside.ipynb) goes through one situation with pictures.
+`offside study` repeats every number on this page and writes [results.json](results.json). It took 17 minutes on two shared cores. [notebooks/offside.ipynb](notebooks/offside.ipynb) goes through one situation with pictures.
 
 ## Structure
 
