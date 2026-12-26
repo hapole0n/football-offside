@@ -22,7 +22,7 @@ class Box:
     y1: float
     x2: float
     y2: float
-    label: str = "player"  # or "ball"
+    label: str = "player"  # "ball", or "unclear" for a thing that is too large for one player
     team: str | None = None
     score: float = 1.0
 
@@ -92,4 +92,4 @@ def random_scene(rng: np.random.Generator, margin: float) -> Scene:
     attackers = [random_figure(rng, 0, ys[4], "gold").at(line + margin)]
     attackers += [random_figure(rng, 0, ys[5 + i], "gold").at(line - rng.uniform(1.0, 9.0)) for i in range(2)]
     passer = random_figure(rng, 0, ys[7], "gold").at(line - float(rng.uniform(6, 16)))
-    return Scene([*attackers, passer], defenders, (passer.foremost + 0.2, passer.y), 0)
+    return Scene([*attackers, passer], defenders, (passer.foremost + float(rng.uniform(0.4, 1.2)), passer.y), 0)

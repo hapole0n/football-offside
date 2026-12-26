@@ -31,7 +31,7 @@ _SHIFT = 4
 
 
 def _poly(im: np.ndarray, uv: np.ndarray, color: Color, aa: bool = True) -> None:
-    if np.isfinite(uv).all() and np.abs(uv).max() < 60000:
+    if np.isfinite(uv).all() and np.abs(uv).max() < 100000:
         cv2.fillPoly(im, [np.round(uv * (1 << _SHIFT)).astype(np.int32)], color, cv2.LINE_AA if aa else cv2.LINE_8, _SHIFT)
 
 
@@ -49,21 +49,24 @@ def ground(H: np.ndarray, xy: np.ndarray) -> np.ndarray:
 
 def _clip_ground(H: np.ndarray, poly: np.ndarray) -> np.ndarray | None:
     """Projects a polygon of the ground, only the part in front of the camera."""
+    near = 4.0
     w = poly @ H[2, :2] + H[2, 2]
-    if (w <= 0.5).all():
+    if (w <= near).all():
         return None
     out = []
     for i in range(len(poly)):
         j = (i + 1) % len(poly)
-        if w[i] > 0.5:
+        if w[i] > near:
             out.append(poly[i])
-        if (w[i] > 0.5) != (w[j] > 0.5):
-            t = (0.5 - w[i]) / (w[j] - w[i])
+        if (w[i] > near) != (w[j] > near):
+            t = (near - w[i]) / (w[j] - w[i])
             out.append(poly[i] + t * (poly[j] - poly[i]))
     return ground(H, np.array(out))
 
 
 def markings(im: np.ndarray, H: np.ndarray, color: Color = (244, 248, 240), width: float = 0.12) -> None:
+    centre = np.linalg.inv(H) @ [im.shape[1] / 2, im.shape[0] / 2, 1.0]
+    H = H * centre[2] * 60  # a homography has no scale of its own: here the middle of the picture gets the depth 60
     pairs = [(np.array(a), np.array(b)) for a, b in pitch.SEGMENTS]
     for c in pitch.CURVES:
         pairs += list(zip(c[:-1], c[1:], strict=True))
@@ -112,7 +115,7 @@ def stadium(cam: Camera) -> np.ndarray:
         x0, x1 = i * 5.25, (i + 1) * 5.25
         q = _clip_ground(H, np.array([[x0, -40], [x1, -40], [x1, 74], [x0, 74]], float))
         if q is not None:
-            _poly(im, np.clip(q, -30000, 30000), GRASS[i % 2], aa=False)
+            _poly(im, q, GRASS[i % 2], aa=False)
     markings(im, H)
     wall = cam.project(np.array([[-20, 76.5, 1.0], [150, 76.5, 1.0], [150, 76.5, 2.6], [-20, 76.5, 2.6]]))
     _poly(im, wall, (52, 58, 74))

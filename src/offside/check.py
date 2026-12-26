@@ -1,0 +1,170 @@
+"""One picture from the beginning to the decision."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+import numpy as np
+
+from . import draw, finder, pitch
+from .calibration import Calibration, CalibrationError, from_points
+from .detect import ColourDetector, Detector
+from .measure import Positions, locate
+from .rule import Ruling, Verdict, judge
+from .scene import Box
+from .teams import shirt_colour, split
+
+
+@dataclass
+class Report:
+    calibration: Calibration
+    boxes: list[Box]
+    positions: Positions
+    attackers: list[int]
+    opponents: list[int]
+    ball: int | None
+    rulings: dict[int, Ruling]
+    receiver: int | None
+    holder: int | None
+    flipped: bool = False
+
+    @property
+    def ruling(self) -> Ruling:
+        if self.receiver is None:
+            return Ruling(Verdict.UNKNOWN, "no attacker found apart from the one with the ball")
+        return self.rulings[self.receiver]
+
+    @property
+    def second_last(self) -> int | None:
+        return None if self.ruling.opponent is None else self.opponents[self.ruling.opponent]
+
+    @property
+    def line_x(self) -> float | None:
+        """Position of the offside line in metres from the other goal line."""
+        r = self.ruling
+        return None if r.margin is None or self.receiver is None else float(self.positions.x[self.receiver] - r.margin.metres)
+
+    def as_dict(self) -> dict:
+        r, m = self.ruling, self.ruling.margin
+        return {
+            "decision": r.verdict.value,
+            "reason": r.reason,
+            "line": r.line,
+            "margin_cm": None if m is None else round(100 * m.metres, 1),
+            "error_95_cm": None if m is None else round(196 * m.sigma, 1),
+            "line_to_goal_m": None if self.line_x is None else round(pitch.LENGTH - self.line_x, 2),
+            "calibration": {"source": self.calibration.source, "rms_px": round(self.calibration.rms_px, 2)},
+            "players": [
+                {"id": i, "team": b.team, "to_goal_m": round(pitch.LENGTH - float(self.positions.x[i]), 2),
+                 "decision": self.rulings[i].verdict.value if i in self.rulings else None}
+                for i, b in enumerate(self.boxes) if b.label == "player"
+            ],
+            "ball_found": self.ball is not None,
+            "unclear": sum(b.label == "unclear" for b in self.boxes),
+        }
+
+    def picture(self, rgb: np.ndarray, boxes: bool = True) -> np.ndarray:
+        """The picture with the line, the band of the error and the players that matter."""
+        im = rgb[:, ::-1].copy() if self.flipped else rgb.copy()
+        r = self.ruling
+        color = draw.VERDICT_COLOR[r.verdict.value]
+        if self.line_x is not None and np.isfinite(r.margin.sigma):
+            people = finder.field(im) & ~finder.grass(im)
+            keep = np.zeros(people.shape, bool)
+            for b in self.boxes:
+                y1, y2, x1, x2 = (int(max(0, v)) for v in (b.y1, b.y2 + 1, b.x1, b.x2 + 1))
+                keep[y1:y2, x1:x2] = True
+            im = draw.offside_line(im, self.calibration, self.line_x, r.margin.sigma, color, people=people & keep)
+        for i in (self.receiver, self.second_last):
+            if i is not None:
+                c = color if i == self.receiver else (255, 255, 255)
+                if boxes:
+                    draw.label_box(im, self.boxes[i], c)
+                draw.drop(im, self.calibration, self.boxes[i], float(self.positions.x[i]), c)
+        return im[:, ::-1].copy() if self.flipped else im
+
+
+def check(
+    rgb: np.ndarray,
+    *,
+    points: dict[str, tuple[float, float]] | None = None,
+    detector: Detector | None = None,
+    attack: str = "right",
+    team: str | None = None,
+    player: int | None = None,
+    unseen: int | None = None,
+    sigma_px: float = 1.5,
+) -> Report:
+    """Judges a picture (RGB) that was taken in the moment of the pass.
+
+    points: pixels of named points of the pitch (`pitch.POINTS`), without them the lines are searched for.
+    team: the attacking team, "1" or "2" (or the name from a box file), without it the team of the player at the ball.
+    player: number of the attacker in question, without it the one closest to the goal line.
+    unseen: opponents outside the picture closer to the goal line. Without it: 1 when no goalkeeper is found and the goal line is not visible.
+    """
+    flip = attack == "left"
+    h, w = rgb.shape[:2]
+    if flip:
+        rgb = rgb[:, ::-1].copy()
+    if points:
+        unknown = set(points) - set(pitch.POINTS)
+        if unknown:
+            raise CalibrationError(f"unknown points: {', '.join(sorted(unknown))}, `offside points` prints the names")
+        uv = np.array([(w - 1 - u if flip else u, v) for u, v in points.values()], float)
+        cal = from_points(np.array([pitch.POINTS[k] for k in points]), uv, (w, h), sigma_px)
+    else:
+        cal, _ = finder.find(rgb)
+    boxes = (detector or ColourDetector()).detect(rgb, cal)
+    if flip and type(detector).__name__ == "FileDetector":
+        boxes = [replace(b, x1=w - b.x2, x2=w - b.x1) for b in boxes]
+    return decide(rgb, cal, boxes, team=team, player=player, unseen=unseen, sigma_px=sigma_px, flipped=flip)
+
+
+def decide(rgb: np.ndarray | None, cal: Calibration, boxes: list[Box], *, team: str | None = None, player: int | None = None,
+           unseen: int | None = None, sigma_px: float = 1.5, flipped: bool = False) -> Report:
+    pos = locate(cal, boxes, sigma_px)
+    people = [i for i, b in enumerate(boxes) if b.label == "player"]
+    balls = [i for i, b in enumerate(boxes) if b.label == "ball"]
+    ball = max(balls, key=lambda i: boxes[i].score, default=None)
+    if any(boxes[i].team is None for i in people):
+        if rgb is None:
+            raise ValueError("boxes without a team need the picture")
+        for i, k in zip(people, split([shirt_colour(rgb, boxes[i]) for i in people]), strict=True):
+            boxes[i] = replace(boxes[i], team=None if k is None else str(k + 1))
+    boxes = list(boxes)
+    loose = [i for i in people if boxes[i].team is None]
+    if loose:  # the third colour closest to the goal is the goalkeeper, the others are referees
+        k = max(loose, key=lambda i: pos.x[i])
+        if pos.x[k] > pitch.LENGTH - 25:
+            boxes[k] = replace(boxes[k], team="keeper")
+    holder = None
+    sides = [i for i in people if boxes[i].team not in (None, "keeper", "referee")]
+    if ball is not None and sides:
+        gap = {i: float(np.hypot(pos.x[i] - pos.x[ball], pos.y[i] - pos.y[ball])) for i in sides}
+        near = min(gap, key=gap.get)
+        holder = near if gap[near] < 2.0 else None
+    if team is None and holder is not None:
+        team = boxes[holder].team
+    if team is None:
+        return Report(cal, boxes, pos, [], [], ball, {}, None, holder, flipped)
+    attackers = [i for i in sides if boxes[i].team == team]
+    opponents = [i for i in people if boxes[i].team not in (None, team, "referee")]
+    if unseen is None:
+        keeper = any(boxes[i].team == "keeper" for i in opponents)
+        goal = cal.to_image(np.array([[pitch.LENGTH, y] for y in (24.0, 34.0, 44.0)]))
+        visible = ((goal > 0) & (goal < np.array(cal.size))).all()
+        unseen = 0 if keeper or visible else 1
+    rulings = {
+        i: judge([pos.lead(i, j) for j in opponents], None if ball is None else pos.lead(i, ball), pos.lead_over(i), unseen=unseen)
+        for i in attackers if i != holder
+    }
+    unclear = [i for i, b in enumerate(boxes) if b.label == "unclear"]
+    for i, r in rulings.items():  # somebody hidden in a crowd could be the second last opponent
+        if r.verdict in (Verdict.OFFSIDE, Verdict.CLOSE) and any(pos.x[u] > pos.x[i] - 1 for u in unclear):
+            rulings[i] = replace(r, verdict=Verdict.UNKNOWN, reason="players hide each other closer to the goal line")
+    receiver = player if player is not None else max(rulings, key=lambda i: pos.x[i], default=None)
+    if player is None and receiver is not None and any(pos.x[u] > pos.x[receiver] for u in unclear):
+        rulings[receiver] = replace(rulings[receiver], verdict=Verdict.UNKNOWN, reason="players hide each other closer to the goal line")
+    if receiver is not None and receiver not in rulings:
+        raise ValueError(f"player {receiver} is not an attacker without the ball, choose one of {sorted(rulings)}")
+    return Report(cal, boxes, pos, attackers, opponents, ball, rulings, receiver, holder, flipped)

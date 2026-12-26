@@ -157,7 +157,7 @@ def _solve(world: np.ndarray, uv: np.ndarray) -> np.ndarray:
     return H @ T
 
 
-def _model_distance(xy: np.ndarray) -> np.ndarray:
+def line_distance(xy: np.ndarray) -> np.ndarray:
     """Distance in metres of points of the pitch from the nearest painted line."""
     d = np.full(xy.shape[:-1], np.inf)
     for a, b in pitch.SEGMENTS:
@@ -188,7 +188,7 @@ def _score(H: np.ndarray, dist: np.ndarray, on: np.ndarray, white: np.ndarray, t
     xy = g[..., :2] / g[..., 2:]
     e = np.einsum("nij,kj->nki", G, c + [0, tol, 0])
     pixel = np.maximum(np.linalg.norm(e[..., :2] / e[..., 2:] - xy, axis=-1), 0.12)
-    return hit, (_model_distance(xy) < pixel).mean(1)
+    return hit, (line_distance(xy) < pixel).mean(1)
 
 
 def find(rgb: np.ndarray) -> tuple[Calibration, list[np.ndarray]]:
