@@ -26,13 +26,20 @@ KITS: dict[str, dict[str, Color]] = {
 }
 SKIN: tuple[Color, ...] = ((236, 188, 150), (196, 138, 98), (122, 80, 54), (224, 172, 130))
 HAIR: tuple[Color, ...] = ((50, 32, 20), (20, 16, 16), (150, 100, 40), (90, 50, 26))
-VERDICT_COLOR: dict[str, Color] = {"offside": (226, 30, 30), "close": (250, 190, 30), "onside": (40, 220, 110), "cannot tell": (190, 190, 190)}
+VERDICT_COLOR: dict[str, Color] = {
+    "offside": (226, 30, 30),
+    "close": (250, 190, 30),
+    "onside": (40, 220, 110),
+    "cannot tell": (190, 190, 190),
+}
 _SHIFT = 4
 
 
 def _poly(im: np.ndarray, uv: np.ndarray, color: Color, aa: bool = True) -> None:
     if np.isfinite(uv).all() and np.abs(uv).max() < 100000:
-        cv2.fillPoly(im, [np.round(uv * (1 << _SHIFT)).astype(np.int32)], color, cv2.LINE_AA if aa else cv2.LINE_8, _SHIFT)
+        cv2.fillPoly(
+            im, [np.round(uv * (1 << _SHIFT)).astype(np.int32)], color, cv2.LINE_AA if aa else cv2.LINE_8, _SHIFT
+        )
 
 
 def _strip(H: np.ndarray, a, b, width: float = 0.12) -> np.ndarray:
@@ -90,7 +97,9 @@ def _crowd() -> tuple[np.ndarray, np.ndarray]:
     keep = rng.random(row.shape) < 0.86
     r, s = row[keep], seat[keep] + rng.uniform(-0.1, 0.1, keep.sum())
     xyz = np.stack([s, 77 + 0.85 * r, 2.4 + 0.5 * r], 1)
-    shades = np.array([(246, 186, 40), (28, 60, 190), (226, 226, 226), (60, 60, 70), (150, 40, 40), (90, 120, 150), (40, 90, 80)])
+    shades = np.array(
+        [(246, 186, 40), (28, 60, 190), (226, 226, 226), (60, 60, 70), (150, 40, 40), (90, 120, 150), (40, 90, 80)]
+    )
     return xyz, shades[rng.choice(len(shades), len(xyz), p=[0.2, 0.17, 0.16, 0.2, 0.09, 0.1, 0.08])]
 
 
@@ -99,7 +108,9 @@ BOARDS = ["CEBULARZE", "KAPIBARY", "SECOND LAST DEFENDER", "LEVEL IS ONSIDE", "A
 
 @cache
 def _board(text: str, k: int) -> np.ndarray:
-    im = np.full((64, 700, 3), [(0, 0, 128), (0, 128, 128), (242, 178, 51), (208, 32, 32), (235, 235, 235)][k], np.uint8)
+    im = np.full(
+        (64, 700, 3), [(0, 0, 128), (0, 128, 128), (242, 178, 51), (208, 32, 32), (235, 235, 235)][k], np.uint8
+    )
     ink = (0, 0, 100) if k in (2, 4) else (255, 255, 255)
     (w, _), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_DUPLEX, 1.6, 4)
     cv2.putText(im, text, ((700 - w) // 2, 48), cv2.FONT_HERSHEY_DUPLEX, 1.6, ink, 4, cv2.LINE_AA)
@@ -149,7 +160,9 @@ def _goal(im: np.ndarray, cam: Camera) -> None:
         net += [((g, y, z), (g + 1.0, y, z)), ((g + 1.0, y, z), (g + 2.0, y, 0))]
     for q in np.linspace(0, 1, 7):
         net.append(((g + 1 + q, lo, z * (1 - q)), (g + 1 + q, hi, z * (1 - q))))
-        net += [((g + (1 + q) * t0, y, z * (1 - q)), (g + (1 + q) * 1.0, y, z * (1 - q))) for y in (lo, hi) for t0 in (0.0,)]
+        net += [
+            ((g + (1 + q) * t0, y, z * (1 - q)), (g + (1 + q) * 1.0, y, z * (1 - q))) for y in (lo, hi) for t0 in (0.0,)
+        ]
     for a, b in net:
         p = np.round(cam.project(np.array([a, b])) * 16).astype(int)
         cv2.line(im, tuple(map(int, p[0])), tuple(map(int, p[1])), (176, 186, 190), 1, cv2.LINE_AA, 4)
@@ -176,14 +189,18 @@ def player(im: np.ndarray, cam: Camera, f: Figure) -> None:
     skin, hair = SKIN[f.number % 4], HAIR[(f.number * 7 + 1) % 4]
     for i in order:
         kind = PARTS[i]
-        color = {"skin": skin, "head": skin, "boot": (250, 250, 250) if f.number % 3 == 0 else (30, 30, 30)}.get(kind) or kit[kind]
+        color = {"skin": skin, "head": skin, "boot": (250, 250, 250) if f.number % 3 == 0 else (30, 30, 30)}.get(
+            kind
+        ) or kit[kind]
         if i >= 14:  # forearm
             color = skin
         shade = 0.82 if kind in ("shorts", "skin", "sock", "arm") and mid[i] > np.median(mid) else 1.0
         _capsule(im, cam, A[i], B[i], r[i], tuple(int(c * shade) for c in color))
         if kind == "head":
             top = B[i] + [0, 0, 0.045]
-            _capsule(im, cam, top, top + [-0.03 * np.cos(f.heading), -0.03 * np.sin(f.heading), 0.02], r[i] * 0.92, hair)
+            _capsule(
+                im, cam, top, top + [-0.03 * np.cos(f.heading), -0.03 * np.sin(f.heading), 0.02], r[i] * 0.92, hair
+            )
             face = B[i] + [0.03 * np.cos(f.heading), 0.03 * np.sin(f.heading), -0.02]
             _capsule(im, cam, face, face, r[i] * 0.80, skin)
 
@@ -213,12 +230,28 @@ def frame(scene: Scene, cam: Camera, *, background: np.ndarray | None = None, ba
     return im
 
 
-def offside_line(im: np.ndarray, cal: Calibration, x: float, sigma: float, color: Color, *, people: np.ndarray | None = None, k: float = 1.96) -> np.ndarray:
-    """The line across the pitch and the band in which it can be. people: mask of the players, they stay in front of the line."""
+def offside_line(
+    im: np.ndarray,
+    cal: Calibration,
+    x: float,
+    sigma: float,
+    color: Color,
+    *,
+    people: np.ndarray | None = None,
+    k: float = 1.96,
+) -> np.ndarray:
+    """The line across the pitch and the band in which it can be. people: mask of the players, they stay in front."""
     out = im.copy()
     if k * sigma > 0.07:
         band = im.copy()
-        _poly(band, ground(cal.H, np.array([[x - k * sigma, 0], [x + k * sigma, 0], [x + k * sigma, 68], [x - k * sigma, 68]], float)), color)
+        _poly(
+            band,
+            ground(
+                cal.H,
+                np.array([[x - k * sigma, 0], [x + k * sigma, 0], [x + k * sigma, 68], [x - k * sigma, 68]], float),
+            ),
+            color,
+        )
         out = cv2.addWeighted(band, 0.38, out, 0.62, 0)
     _poly(out, _strip(cal.H, (x, 0.0), (x, 68.0), 0.14), color)
     if people is not None:

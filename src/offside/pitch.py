@@ -48,7 +48,7 @@ CURVES = [
     _arc(SPOT, MID, -_half, _half, 19),
 ]
 
-#: Lines that the automatic finder may recognise: value of y (along the pitch) and of x (across it), at the attacked end.
+#: Lines that the finder may recognise: value of y (along the pitch) and of x (across it), at the attacked end.
 ALONG = np.array([WIDTH, MID + BOX_WIDTH / 2, MID + AREA_WIDTH / 2, MID - AREA_WIDTH / 2, MID - BOX_WIDTH / 2, 0.0])
 ACROSS = np.array([HALFWAY, LENGTH - BOX_DEPTH, LENGTH - AREA_DEPTH, LENGTH])
 

@@ -1,8 +1,10 @@
 """Detectors behind one interface: a picture goes in, boxes come out.
 
-`ColourDetector` needs no model: everything on the grass that is not grass and not a painted line. It is made for drawn pictures.
+`ColourDetector` needs no model: everything on the grass that is not grass and not a painted line. It is made for drawn
+pictures.
 `OnnxDetector` runs a YOLO model exported to ONNX (YOLO11, YOLOv8), the file is not part of this repository.
-`UltralyticsDetector` is the library of the first version. It is optional, because Ultralytics puts its code and models under AGPL-3.0.
+`UltralyticsDetector` is the library of the first version. It is optional, because Ultralytics puts its code and models
+under AGPL-3.0.
 """
 
 from __future__ import annotations
@@ -27,10 +29,13 @@ class Detector(Protocol):
 
 
 class FileDetector:
-    """Boxes from a JSON file: [{"box": [x1, y1, x2, y2], "label": "player", "team": "gold"}, ...]. label and team may be left out."""
+    """Boxes from JSON: [{"box": [x1, y1, x2, y2], "label": "player", "team": "gold"}, ...], only box is needed."""
 
     def __init__(self, path: str | Path):
-        self.boxes = [Box(*map(float, d["box"]), d.get("label", "player"), d.get("team")) for d in json.loads(Path(path).read_text())]
+        self.boxes = [
+            Box(*map(float, d["box"]), d.get("label", "player"), d.get("team"))
+            for d in json.loads(Path(path).read_text())
+        ]
 
     def detect(self, rgb: np.ndarray, cal: Calibration) -> list[Box]:
         return self.boxes
@@ -65,7 +70,12 @@ class ColourDetector:
             box = [float(v) for v in (x, y, x + bw, y + bh)]
             if 1.1 * metre < bh < 2.3 * metre and 0.2 * metre < bw < 1.8 * metre and area < 1.5 * metre**2:
                 out.append(Box(*box, "player"))
-            elif bh >= 1.1 * metre and bw >= 0.2 * metre and area > 0.3 * metre**2 and _coloured(body, pale, x, y, bw, bh):
+            elif (
+                bh >= 1.1 * metre
+                and bw >= 0.2 * metre
+                and area > 0.3 * metre**2
+                and _coloured(body, pale, x, y, bw, bh)
+            ):
                 out.append(Box(*box, "unclear"))  # most often two players, one behind the other
             elif 0.14 * metre < bw < 0.42 * metre and 0.6 < bw / bh < 1.7 and area > 0.6 * bw * bh and _off_paint(at):
                 bright = float(rgb[y : y + bh, x : x + bw].reshape(-1, 3).min(1).mean()) / 255
@@ -88,7 +98,9 @@ def _off_paint(at: np.ndarray) -> bool:
     return not spot and not goal and line_distance(at)[0] > 0.3
 
 
-def decode_yolo(raw: np.ndarray, scale: float, pad: tuple[float, float], conf: float = 0.25, iou: float = 0.45) -> list[Box]:
+def decode_yolo(
+    raw: np.ndarray, scale: float, pad: tuple[float, float], conf: float = 0.25, iou: float = 0.45
+) -> list[Box]:
     """Output of YOLOv8 and YOLO11, (4 + classes, anchors) or with a leading 1: centre, size and one score per class."""
     a = np.squeeze(raw)
     a = a.T if a.shape[0] < a.shape[1] else a
@@ -127,7 +139,9 @@ class OnnxDetector:
     def detect(self, rgb: np.ndarray, cal: Calibration) -> list[Box]:
         h, w = rgb.shape[:2]
         k = self.side / max(h, w)
-        small = cv2.resize(rgb, (round(w * k), round(h * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR)
+        small = cv2.resize(
+            rgb, (round(w * k), round(h * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_LINEAR
+        )
         x0, y0 = (self.side - small.shape[1]) // 2, (self.side - small.shape[0]) // 2
         im = np.full((self.side, self.side, 3), 114, np.uint8)
         im[y0 : y0 + small.shape[0], x0 : x0 + small.shape[1]] = small

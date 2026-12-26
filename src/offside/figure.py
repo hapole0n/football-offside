@@ -7,7 +7,24 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 #: Names of the parts, in the order of the rows of `Figure.parts`.
-PARTS = ["shirt", "shirt", "shirt", "shorts", "shorts", "skin", "skin", "sock", "sock", "boot", "boot", "head", "arm", "arm", "arm", "arm"]
+PARTS = [
+    "shirt",
+    "shirt",
+    "shirt",
+    "shorts",
+    "shorts",
+    "skin",
+    "skin",
+    "sock",
+    "sock",
+    "boot",
+    "boot",
+    "head",
+    "arm",
+    "arm",
+    "arm",
+    "arm",
+]
 COUNTS = np.array([p != "arm" for p in PARTS])
 
 
@@ -25,7 +42,7 @@ class Figure:
 
     def parts(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Start and end points (n, 3) and radii (n,) in metres."""
-        k = self.height / 1.82
+        k = self.height / 1.75  # the parts below make a standing player of 1.75 m
         s, c, a = np.sin(self.phase), np.cos(self.phase), self.stride
 
         def leg(swing: float, bend: float, side: float) -> list[tuple[float, float, float]]:
@@ -38,7 +55,11 @@ class Figure:
         def arm(swing: float, side: float) -> list[tuple[float, float, float]]:
             shoulder = (0.50 * np.sin(self.lean), side * 0.20, 0.50 * np.cos(self.lean))
             elbow = (shoulder[0] + 0.29 * np.sin(swing), side * 0.27, shoulder[2] - 0.29 * np.cos(swing))
-            hand = (elbow[0] + 0.27 * np.sin(swing + 0.9 * min(1, 2 * a)), side * 0.24, elbow[2] - 0.27 * np.cos(swing + 0.9 * min(1, 2 * a)))
+            hand = (
+                elbow[0] + 0.27 * np.sin(swing + 0.9 * min(1, 2 * a)),
+                side * 0.24,
+                elbow[2] - 0.27 * np.cos(swing + 0.9 * min(1, 2 * a)),
+            )
             return [shoulder, elbow, hand]
 
         left, right = leg(a * s, a * (1 + c) * 0.9, 1), leg(-a * s, a * (1 - c) * 0.9, -1)

@@ -76,8 +76,16 @@ def random_figure(rng: np.random.Generator, x: float, y: float, team: str, *, ke
     spread = 0.7 if team == "gold" else 1.6
     heading = float(rng.normal(0, spread))
     stride = 0.15 if keeper else float(rng.choice([rng.uniform(0.1, 0.3), rng.uniform(0.3, 0.8)], p=[0.4, 0.6]))
-    return Figure(x, y, heading, float(rng.uniform(0, 2 * np.pi)), stride, float(rng.uniform(0.0, 0.1) + 0.3 * stride),
-                  float(rng.uniform(1.70, 1.94)), team)
+    return Figure(
+        x,
+        y,
+        heading,
+        float(rng.uniform(0, 2 * np.pi)),
+        stride,
+        float(rng.uniform(0.0, 0.1) + 0.3 * stride),
+        float(rng.uniform(1.70, 1.94)),
+        team,
+    )
 
 
 def random_scene(rng: np.random.Generator, margin: float) -> Scene:

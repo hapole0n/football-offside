@@ -1,9 +1,10 @@
 """Where a player stands and how exactly that is known.
 
 A box in the picture gives two things: the lowest foot (its bottom edge) and the side that is closer to the goal line.
-The foremost point is taken on the ground, at the crossing of those two edges. Three errors are carried to the end result:
-the camera (covariance of the homography), the edges of the box in pixels, and the body itself, because the box also contains arms and
-the width of the shoulders. The last one was fitted on simulated players (`offside fit-body`) and depends on the angle of view.
+The foremost point is taken on the ground, at the crossing of those two edges. Three errors are carried to the end
+result: the camera (covariance of the homography), the edges of the box in pixels, and the body itself, because the box
+also contains arms and the width of the shoulders. The last one was fitted on simulated players (`fit_body` in study.py)
+and depends on the angle of view.
 """
 
 from __future__ import annotations
@@ -18,9 +19,10 @@ from .rule import Lead
 from .scene import Box
 
 #: (true position - position from the box) in metres = BIAS @ [1, t+, t-], its spread = SIGMA @ [1, t+, t-].
-#: t = metres along the pitch per metre of depth in the picture, t+ = max(t, 0), t- = max(-t, 0). Made by `offside fit-body`.
-BIAS = np.array([-0.062, 0.0, 0.0])
-SIGMA = np.array([0.075, 0.1, 0.1])
+#: t = metres along the pitch per metre of depth in the picture, t+ = max(t, 0), t- = max(-t, 0).
+#: From `offside study` (fit_body), rounded to millimetres.
+BIAS = np.array([-0.069, 0.163, 0.034])
+SIGMA = np.array([0.075, 0.05, 0.045])
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,7 @@ def terms(t: np.ndarray) -> np.ndarray:
 
 
 def slant(cal: Calibration, uv: np.ndarray) -> np.ndarray:
-    """Metres along the pitch per metre across it, when a point moves straight down in the picture. 0 = level with the line."""
+    """Metres along the pitch per metre across it for a point that moves straight down in the picture. 0 = level."""
     d = _ground(cal.h, cal.size, uv + [0, 1.0]) - _ground(cal.h, cal.size, uv - [0, 1.0])
     return d[:, 0] / d[:, 1]
 
@@ -65,7 +67,9 @@ def front_corner(boxes: list[Box]) -> np.ndarray:
     return np.array([[b.x2, b.y2] for b in boxes], float).reshape(-1, 2)
 
 
-def locate(cal: Calibration, boxes: list[Box], sigma_px: float = 1.5, *, body: tuple[np.ndarray, np.ndarray] | None = None) -> Positions:
+def locate(
+    cal: Calibration, boxes: list[Box], sigma_px: float = 1.5, *, body: tuple[np.ndarray, np.ndarray] | None = None
+) -> Positions:
     """Positions of players and balls (attack to the right of the picture)."""
     uv = front_corner(boxes)
     bias, spread = body or (BIAS, SIGMA)

@@ -1,8 +1,10 @@
 """Finds the lines of the pitch in a picture and works out the homography from them, without any clicks.
 
 1. White, thin things on the green become straight lines (Hough transform, then a fit to the pixels).
-2. Every pair of flat lines and every pair of steep lines is tried as every pair of pitch lines. A trial gives four crossings and so a homography.
-3. Trials that would need an impossible camera are dropped, the rest is scored: how much of the drawn pitch lies on white, how much white is explained.
+2. Every pair of flat lines and every pair of steep lines is tried as every pair of pitch lines. A trial gives four
+   crossings and so a homography.
+3. Trials that would need an impossible camera are dropped, the rest is scored: how much of the drawn pitch lies on
+   white, how much white is explained.
 4. The best one is fitted to all the white pixels it explains.
 
 It needs two lines along the pitch and two across it. A picture without them is refused, it does not guess.
@@ -29,7 +31,9 @@ def field(rgb: np.ndarray) -> np.ndarray:
     g = grass(rgb).astype(np.uint8)
     k = max(3, rgb.shape[1] // 200) | 1
     g = cv2.morphologyEx(g, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
-    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((2 * k + 1, 2 * k + 1), np.uint8)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(
+        cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((2 * k + 1, 2 * k + 1), np.uint8))
+    )
     if n < 2:
         return np.zeros(g.shape, bool)
     big = (st[lab, 4] > 0.01 * g.size) & (lab > 0)
@@ -89,7 +93,7 @@ def straight_lines(mask: np.ndarray, limit: int = 12) -> list[tuple[np.ndarray, 
 
 
 def _possible(H: np.ndarray, w: int, h: int) -> np.ndarray:
-    """Which of the homographies (n, 3, 3), pitch to picture with the origin in its middle, belong to a real camera on the near side."""
+    """Which homographies (n, 3, 3), pitch to picture with the origin in its middle, belong to a real camera."""
     a, b, t = H[..., 0], H[..., 1], H[..., 2]
     d1, d2 = a[:, 2] * b[:, 2], b[:, 2] ** 2 - a[:, 2] ** 2
     n1 = -(a[:, 0] * b[:, 0] + a[:, 1] * b[:, 1])
@@ -147,7 +151,9 @@ def _solve(world: np.ndarray, uv: np.ndarray) -> np.ndarray:
     x, y = (world[..., 0] - 85) / 30, (world[..., 1] - 34) / 30
     u, v = np.broadcast_to(uv[:, 0], x.shape), np.broadcast_to(uv[:, 1], x.shape)
     o, z = np.ones_like(x), np.zeros_like(x)
-    A = np.concatenate([np.stack([x, y, o, z, z, z, -u * x, -u * y], -1), np.stack([z, z, z, x, y, o, -v * x, -v * y], -1)], 1)
+    A = np.concatenate(
+        [np.stack([x, y, o, z, z, z, -u * x, -u * y], -1), np.stack([z, z, z, x, y, o, -v * x, -v * y], -1)], 1
+    )
     det = np.abs(np.linalg.det(A))
     good = det > 1e-12
     h = np.full((m, 8), np.nan)
@@ -166,12 +172,18 @@ def line_distance(xy: np.ndarray) -> np.ndarray:
         d = np.minimum(d, np.linalg.norm(xy - a - t[..., None] * (b - a), axis=-1))
     for cx, side in ((pitch.HALFWAY, 0), (pitch.LENGTH - pitch.SPOT, -1), (pitch.SPOT, 1)):
         r = np.abs(np.linalg.norm(xy - [cx, pitch.MID], axis=-1) - pitch.RADIUS)
-        ok = True if side == 0 else (xy[..., 0] < pitch.LENGTH - pitch.BOX_DEPTH + 0.2 if side < 0 else xy[..., 0] > pitch.BOX_DEPTH - 0.2)
+        ok = (
+            True
+            if side == 0
+            else (xy[..., 0] < pitch.LENGTH - pitch.BOX_DEPTH + 0.2 if side < 0 else xy[..., 0] > pitch.BOX_DEPTH - 0.2)
+        )
         d = np.where(ok, np.minimum(d, r), d)
     return d
 
 
-def _score(H: np.ndarray, dist: np.ndarray, on: np.ndarray, white: np.ndarray, tol: float) -> tuple[np.ndarray, np.ndarray]:
+def _score(
+    H: np.ndarray, dist: np.ndarray, on: np.ndarray, white: np.ndarray, tol: float
+) -> tuple[np.ndarray, np.ndarray]:
     """For each homography: share of the visible model that lies on white, share of white that lies on the model."""
     h, w = on.shape
     m = pitch.samples(1.0)
@@ -210,7 +222,7 @@ def find(rgb: np.ndarray) -> tuple[Calibration, list[np.ndarray]]:
     allw = np.stack(np.nonzero(mask)[::-1], 1).astype(float)
     some = allw[rng.choice(len(allw), min(300, len(allw)), replace=False)]
     tol = max(3.0, w / 250)
-    hits = np.concatenate([_score(H[i:i + 400], dist, on, some[:80], tol)[0] for i in range(0, len(H), 400)])
+    hits = np.concatenate([_score(H[i : i + 400], dist, on, some[:80], tol)[0] for i in range(0, len(H), 400)])
     H = H[np.argsort(-hits)[:150]]
     hit, white = _score(H, dist, on, some, tol)
     best = None
@@ -228,7 +240,9 @@ def find(rgb: np.ndarray) -> tuple[Calibration, list[np.ndarray]]:
     return best[1], best[2]
 
 
-def _polish(H: np.ndarray, lines: list[tuple[np.ndarray, np.ndarray]], size: tuple[int, int]) -> tuple[Calibration, list[np.ndarray]]:
+def _polish(
+    H: np.ndarray, lines: list[tuple[np.ndarray, np.ndarray]], size: tuple[int, int]
+) -> tuple[Calibration, list[np.ndarray]]:
     w, h = size
     cal = None
     Hp = np.array([[1, 0, w / 2], [0, 1, h / 2], [0, 0, 1.0]]) @ H
@@ -257,6 +271,17 @@ def _polish(H: np.ndarray, lines: list[tuple[np.ndarray, np.ndarray]], size: tup
 
 def _inside(k: int, xy: np.ndarray) -> bool:
     """The pixels lie on the painted part of the line, not only on its extension."""
-    reach = [(0, 105), (88.5, 105), (99.5, 105), (99.5, 105), (88.5, 105), (0, 105), (0, 68), (13.84, 54.16), (24.84, 43.16), (0, 68)][k]
+    reach = [
+        (0, 105),
+        (88.5, 105),
+        (99.5, 105),
+        (99.5, 105),
+        (88.5, 105),
+        (0, 105),
+        (0, 68),
+        (13.84, 54.16),
+        (24.84, 43.16),
+        (0, 68),
+    ][k]
     c = np.median(xy[:, 0 if k < 6 else 1])
     return reach[0] - 1 < c < reach[1] + 1

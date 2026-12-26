@@ -1,21 +1,22 @@
 """Law 11, the position of a player, as plain logic on numbers. No pictures here.
 
-A player is in an offside position when a part of the head, body or feet is in the opponents' half and closer to the goal line
-than both the ball and the second last opponent. Level is not offside. Arms do not count.
-The program looks at one moment, so it does not judge the pass itself, the goal kick, the throw-in or whether the player takes part.
+A player is in an offside position when a part of the head, body or feet is in the opponents' half and closer to the
+goal line than both the ball and the second last opponent. Level is not offside. Arms do not count.
+The program looks at one moment, so it does not judge the pass itself, the goal kick, the throw-in or whether the player
+takes part.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 #: 1.96 standard deviations: a wrong clear decision is expected at most in 2.5 % of the cases exactly on the line.
 CLEAR = 1.96
 
 
-class Verdict(str, Enum):
+class Verdict(StrEnum):
     OFFSIDE = "offside"
     CLOSE = "close"
     ONSIDE = "onside"
@@ -58,8 +59,9 @@ def judge(
 ) -> Ruling:
     """Decides about one attacker.
 
-    over_opponents: lead over every opponent in the picture, the goalkeeper too. over_ball: None when the ball was not found.
-    unseen: opponents outside the picture who are closer to the goal line than everybody in it (often 1, the goalkeeper).
+    over_opponents: lead over every opponent in the picture, the goalkeeper too.
+    over_ball: None when the ball was not found.
+    unseen: opponents outside the picture, closer to the goal line than everybody in it (often 1, the goalkeeper).
     """
     order = sorted(range(len(over_opponents)), key=lambda i: over_opponents[i].metres)
     rank = 1 - unseen  # who is second last among those that are in the picture
@@ -71,7 +73,9 @@ def judge(
         return Ruling(Verdict.ONSIDE, "behind the ball or level with it", over_ball, "ball")
     if sum(o.not_ahead(k) for o in over_opponents) + unseen >= 2:
         lead = None if second is None else over_opponents[second]
-        return Ruling(Verdict.ONSIDE, "two opponents are closer to the goal line or level", lead, "second last opponent", second)
+        return Ruling(
+            Verdict.ONSIDE, "two opponents are closer to the goal line or level", lead, "second last opponent", second
+        )
     if second is None:
         return Ruling(Verdict.UNKNOWN, "fewer than two opponents found, the line is not known")
 
@@ -80,8 +84,12 @@ def judge(
         known.append((over_ball, "ball", None))
     margin, line, who = min(known, key=lambda t: t[0].metres)
     if over_ball is None and margin.ahead(k):
-        return Ruling(Verdict.UNKNOWN, "ahead of the second last opponent, but the ball was not found", margin, line, who)
+        return Ruling(
+            Verdict.UNKNOWN, "ahead of the second last opponent, but the ball was not found", margin, line, who
+        )
     past = sum(not o.ahead(k) for o in over_opponents) + unseen <= 1
     if past and over_halfway.ahead(k) and over_ball is not None and over_ball.ahead(k):
-        return Ruling(Verdict.OFFSIDE, "closer to the goal line than the ball and the second last opponent", margin, line, who)
+        return Ruling(
+            Verdict.OFFSIDE, "closer to the goal line than the ball and the second last opponent", margin, line, who
+        )
     return Ruling(Verdict.CLOSE, "the lead is smaller than the error of the measurement", margin, line, who)

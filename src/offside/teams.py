@@ -1,4 +1,4 @@
-"""Splits players into two teams by the colour of the shirt. People in a third colour (goalkeeper, referee) are kept apart."""
+"""Splits players into two teams by the colour of the shirt. A third colour (goalkeeper, referee) is kept apart."""
 
 from __future__ import annotations
 
@@ -25,12 +25,16 @@ def shirt_colour(rgb: np.ndarray, b: Box) -> np.ndarray | None:
 
 
 def split(colours: list[np.ndarray | None], limit: float = 30.0) -> list[int | None]:
-    """0 and 1 for the two teams (0 is the larger one), None for everybody else. limit: largest colour distance inside a team."""
+    """0 and 1 for the teams (0 is the larger one), None for the rest. limit: largest colour distance in a team."""
     have = [i for i, c in enumerate(colours) if c is not None]
     groups: list[list[int]] = [[i] for i in have]
     while len(groups) > 1:  # complete linkage: join the two closest groups while everybody in them is alike
-        d = [(max(np.linalg.norm(colours[i] - colours[j]) for i in a for j in b), m, n)
-             for m, a in enumerate(groups) for n, b in enumerate(groups) if m < n]
+        d = [
+            (max(np.linalg.norm(colours[i] - colours[j]) for i in a for j in b), m, n)
+            for m, a in enumerate(groups)
+            for n, b in enumerate(groups)
+            if m < n
+        ]
         best, m, n = min(d)
         if best > limit:
             break

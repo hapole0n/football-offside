@@ -1,0 +1,41 @@
+"""The numbers in the README come from results.json. A small run here has to agree with it."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from offside import measure, study
+
+ROOT = Path(__file__).parents[1]
+
+
+@pytest.fixture(scope="module")
+def results():
+    return json.loads((ROOT / "results.json").read_text())
+
+
+def test_constants_are_the_fitted_ones(results):
+    np.testing.assert_allclose(measure.BIAS, results["body"]["bias"], atol=6e-4)
+    np.testing.assert_allclose(measure.SIGMA, results["body"]["spread"], atol=6e-4)
+
+
+def test_small_run_agrees(results):
+    d = study.decisions(250, 77, ROOT)
+    big = results["decisions"]
+    assert d["error"]["median_cm"] == pytest.approx(big["error"]["median_cm"], rel=0.25)
+    assert d["this_version"]["right"] == pytest.approx(big["this_version"]["right"], abs=0.09)
+    assert d["this_version"]["wrong"] <= 0.02
+    assert d["first_version"]["wrong"] > 0.2
+
+
+def test_the_band_holds_what_it_promises(results):
+    d = study.sweep(150, 78, [10], [2.0])[0]
+    assert d["covered_by_95_percent_band"] > 0.88
+    assert all(r["covered_by_95_percent_band"] > 0.9 for r in results["angle"])
+
+
+def test_without_noise_the_body_is_the_only_error():
+    d = study.sweep(60, 79, [0], [0.0], click_px=0.0)[0]
+    assert d["p95_cm"] < 30
