@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "football-offside"
+version = "1.0.0"
+description = "Draws the offside line on a football picture in perspective and says how many centimetres it can be wrong"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Oleh Kropyva", email = "mail@kropyva.com" }]
+keywords = ["football", "offside", "homography", "computer-vision", "camera-calibration", "simulation"]
+dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+onnx = ["onnxruntime>=1.18"]
+yolo = ["ultralytics>=8.3"]
+pictures = ["matplotlib>=3.9", "pillow>=10"]
+notebook = ["matplotlib>=3.9", "jupyterlab>=4"]
+
+[project.scripts]
+offside = "offside.cli:main"
+
+[project.urls]
+Repository = "https://github.com/hapole0n/football-offside"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/offside"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["original", "tools/style"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "C4", "PT", "NPY"]
+ignore = ["RUF001", "RUF002", "RUF003", "N803", "N806", "NPY002"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
