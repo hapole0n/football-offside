@@ -98,7 +98,10 @@ def _jacobian(f: Callable[[np.ndarray], np.ndarray], h: np.ndarray, r: np.ndarra
     for k in range(len(h)):
         d = h.copy()
         d[k] += e
-        J[:, k] = (f(d) - r) / e
+        with np.errstate(all="ignore"):
+            J[:, k] = (f(d) - r) / e
+    if not np.isfinite(J).all():
+        raise CalibrationError("the points or lines do not fix the camera")
     return J
 
 

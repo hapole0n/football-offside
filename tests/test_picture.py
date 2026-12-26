@@ -9,7 +9,7 @@ from offside import cli, draw, finder, study
 from offside.calibration import CalibrationError
 from offside.camera import stand_camera
 from offside.check import check, decide
-from offside.detect import FileDetector, decode_yolo
+from offside.detect import FileDetector, OnnxDetector, decode_yolo
 from offside.figure import Figure
 from offside.pitch import POINTS
 from offside.rule import Verdict
@@ -113,6 +113,32 @@ def test_yolo_output_is_decoded():
     out = decode_yolo(np.pad(raw, ((0, 0), (0, 0), (0, 200))), 0.5, (0, 140))
     assert [b.label for b in out] == ["player", "ball"]
     np.testing.assert_allclose(out[0].array, [600, 20, 680, 220])
+
+
+def test_onnx_model_is_run_and_its_boxes_come_back_to_the_picture(tmp_path):
+    """This model always answers with one person: the test is about size and padding, not about YOLO."""
+    onnx = pytest.importorskip("onnx")
+    pytest.importorskip("onnxruntime")
+    h, t = onnx.helper, onnx.TensorProto
+    out = np.zeros((1, 84, 100), np.float32)
+    out[0, :4, 0], out[0, 4, 0] = [320, 320, 32, 64], 0.9
+    nodes = [
+        h.make_node("ReduceMean", ["images"], ["m"], keepdims=0),
+        h.make_node("Mul", ["m", "zero"], ["z"]),
+        h.make_node("Add", ["boxes", "z"], ["output0"]),
+    ]
+    graph = h.make_graph(
+        nodes,
+        "one_person",
+        [h.make_tensor_value_info("images", t.FLOAT, [1, 3, 640, 640])],
+        [h.make_tensor_value_info("output0", t.FLOAT, [1, 84, 100])],
+        [onnx.numpy_helper.from_array(out, "boxes"), onnx.numpy_helper.from_array(np.zeros((), np.float32), "zero")],
+    )
+    model = h.make_model(graph, opset_imports=[h.make_opsetid("", 17)], ir_version=9)
+    onnx.save(model, tmp_path / "m.onnx")
+    boxes = OnnxDetector(tmp_path / "m.onnx").detect(np.zeros((720, 1280, 3), np.uint8), None)
+    assert len(boxes) == 1
+    np.testing.assert_allclose(boxes[0].array, [608, 296, 672, 424])
 
 
 def test_shirts():

@@ -14,6 +14,8 @@ from .rule import Ruling, Verdict, judge
 from .scene import Box
 from .teams import shirt_colour, split
 
+HIDDEN = "players hide each other closer to the goal line"
+
 
 @dataclass
 class Report:
@@ -31,6 +33,10 @@ class Report:
     @property
     def ruling(self) -> Ruling:
         if self.receiver is None:
+            if not self.attackers:
+                return Ruling(
+                    Verdict.UNKNOWN, "nobody found at the ball, so the attacking team is not known, give --team"
+                )
             return Ruling(Verdict.UNKNOWN, "no attacker found apart from the one with the ball")
         return self.rulings[self.receiver]
 
@@ -188,14 +194,16 @@ def decide(
         for i, b in enumerate(boxes)
         if b.label == "unclear" or (b.label == "player" and b.team is None and 0 < pos.y[i] < pitch.WIDTH)
     ]
-    for i, r in rulings.items():  # somebody hidden in a crowd could be the second last opponent
-        if r.verdict in (Verdict.OFFSIDE, Verdict.CLOSE) and any(pos.x[u] > pos.x[i] - 1 for u in unclear):
-            rulings[i] = replace(r, verdict=Verdict.UNKNOWN, reason="players hide each other closer to the goal line")
+    for (
+        i,
+        r,
+    ) in rulings.items():  # somebody hidden in a crowd could be the second last opponent and move the line forward
+        line = -np.inf if r.margin is None else pos.x[i] - r.margin.metres
+        if r.verdict in (Verdict.OFFSIDE, Verdict.CLOSE) and any(pos.x[u] > line - 1 for u in unclear):
+            rulings[i] = replace(r, verdict=Verdict.UNKNOWN, reason=HIDDEN)
     receiver = player if player is not None else max(rulings, key=lambda i: pos.x[i], default=None)
     if player is None and receiver is not None and any(pos.x[u] > pos.x[receiver] for u in unclear):
-        rulings[receiver] = replace(
-            rulings[receiver], verdict=Verdict.UNKNOWN, reason="players hide each other closer to the goal line"
-        )
+        rulings[receiver] = replace(rulings[receiver], verdict=Verdict.UNKNOWN, reason=HIDDEN)
     if receiver is not None and receiver not in rulings:
         raise ValueError(f"player {receiver} is not an attacker without the ball, choose one of {sorted(rulings)}")
     return Report(cal, boxes, pos, attackers, opponents, ball, rulings, receiver, holder, flipped)

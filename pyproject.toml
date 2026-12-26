@@ -15,7 +15,7 @@ keywords = ["football", "offside", "homography", "computer-vision", "camera-cali
 dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "onnx>=1.16", "onnxruntime>=1.18"]
 onnx = ["onnxruntime>=1.18"]
 yolo = ["ultralytics>=8.3"]
 pictures = ["matplotlib>=3.9", "pillow>=10"]

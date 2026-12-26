@@ -157,7 +157,7 @@ def zoom(n: int, seed: int, views: list[float], box_px: float = 2.0) -> list[dic
 
 
 def old_rule(root: Path):
-    """The decision of the first version (June 2026) from `original/`. It compares the middles of the boxes in pixels."""
+    """The decision of the first version (June 2026) from `original/`. It compares middles of boxes in pixels."""
     src = root / "original" / "src"
     spec = importlib.util.find_spec("offside_analyzer")
     if spec is None:
@@ -224,7 +224,7 @@ def _kind(said: str, truth: str) -> str:
 
 
 def pictures(n: int, seed: int, size: tuple[int, int] = (1280, 720), view_m: tuple[float, float] = (36, 50)) -> dict:
-    """The whole way from drawn pictures: lines, players, teams, decision. The program gets only the pixels."""
+    """The whole way from drawn pictures: lines, players, teams, decision."""
     rng = np.random.default_rng(seed)
     c, lines, shift, open_why = Counter(), Counter(), [], Counter()
     for _ in range(n):
