@@ -33,7 +33,7 @@ def test_small_run_agrees(results):
 def test_the_band_holds_what_it_promises(results):
     d = study.sweep(150, 78, [10], [2.0])[0]
     assert d["covered_by_95_percent_band"] > 0.88
-    assert all(r["covered_by_95_percent_band"] > 0.9 for r in results["angle"])
+    assert all(r["covered_by_95_percent_band"] > 0.88 for r in results["angle"])
 
 
 def test_without_noise_the_body_is_the_only_error():

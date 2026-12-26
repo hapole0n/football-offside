@@ -178,7 +178,7 @@ def banner() -> None:
     save(frames, "banner", ms)
 
 
-def lead_chart(s, b: Box, shots: list[Shot], n: int, lo: float = -3.6, hi: float = 2.0, total: int = 50) -> None:
+def lead_chart(s, b: Box, shots: list[Shot], n: int, lo: float = -3.6, hi: float = 2.7, total: int = 50) -> None:
     """Measured lead with its band, the true one as points."""
     s.sunken(b, WHITE)
     g = b.pad(3)
@@ -191,7 +191,7 @@ def lead_chart(s, b: Box, shots: list[Shot], n: int, lo: float = -3.6, hi: float
     for m in (-3, -2, -1, 0, 1, 2):
         y = at(0, m)[1]
         s.d.line([(g.x + 26, y), (g.r - 2, y)], fill=BLACK if m == 0 else o.LIGHT)
-        s.text(g.x + 21, y - 6, f"{m} m" if m == 2 else str(m), "small", anchor="ra")
+        s.text(g.x + 21, y - 6, str(m), "small", anchor="ra")
     for i, sh in enumerate(shots[: n + 1]):
         m = sh.report.ruling.margin
         if (
@@ -222,12 +222,12 @@ def attack() -> None:
             s.foto(Box(c.x + 1, c.y + 1, pw, ph), picture(sh, pw, ph))
             c = s.window(600, 6, 234, 178, "from_above.exe", "ball", active=False)
             s.foto(Box(c.x + 1, c.y + 1, c.w - 2, c.h - 2), plan(sh, c.w - 2, c.h - 2, 70.0))
-            c = s.window(600, 188, 234, 194, "lead over the last line", "chart", active=False)
+            c = s.window(600, 188, 234, 194, "lead over the line, m", "chart", active=False)
             lead_chart(s, Box(c.x + 1, c.y + 1, c.w - 2, 108), shots, i)
             verdict_box(s, Box(c.x + 1, c.y + 112, c.w - 2, c.h - 113), sh, last)
             frames.append(s.gotowa())
             ms.append(2200 if last else 1000 // FPS)
-    save(frames, "attack", ms, 74)
+    save(frames, "attack", ms, 80)
 
 
 def seats() -> None:
@@ -235,7 +235,7 @@ def seats() -> None:
     pw, ph = 580, 330
     s0 = Attack(1, 86, 0.40, 0.0).scene(0.0)
     rng = np.random.default_rng(5)
-    angles = 46 * np.sin(np.linspace(0, 2 * np.pi, 72, endpoint=False))
+    angles = 46 * np.sin(np.linspace(0, 2 * np.pi, 60, endpoint=False))
     frames, trace = [], []
     for n, ang in enumerate(angles):
         cam = stand_camera(86, float(ang), size=(2 * pw, 2 * ph), view_m=38, setback=30, height=16, ahead=1)
@@ -255,20 +255,20 @@ def seats() -> None:
         s.sunken(b, WHITE)
         g = Box(b.x + 30, b.y + 22, b.w - 40, b.h - 46)
         s.text(b.x + 5, b.y + 4, "error in cm (95 %)", "small")
-        for v in (0, 20, 40, 60, 80):
-            y = g.b - round(v / 80 * g.h)
+        for v in (0, 20, 40, 60, 80, 100):
+            y = g.b - round(v / 100 * g.h)
             s.d.line([(g.x, y), (g.r, y)], fill=RED if v == 40 else o.LIGHT if v else BLACK)
             s.text(g.x - 4, y - 6, str(v), "small", anchor="ra")
         for v in (-45, 0, 45):
             s.text(g.x + g.w // 2 + round(v / 50 * g.w / 2), g.b + 5, str(v), "small", anchor="ma")
         for a, e, v in trace:
-            x, y = g.x + g.w // 2 + round(a / 50 * g.w / 2), g.b - round(min(e, 80) / 80 * g.h)
+            x, y = g.x + g.w // 2 + round(a / 50 * g.w / 2), g.b - round(min(e, 100) / 100 * g.h)
             now = a is trace[-1][0]
             s.d.rectangle([x - 1 - 2 * now, y - 1 - 2 * now, x + 1 + 2 * now, y + 1 + 2 * now], fill=DARK[v])
         frames.append(s.gotowa())
         if n % 20 == 0:
             print("seats", n)
-    save(frames, "seats", 110, 74)
+    save(frames, "seats", 130, 62)
 
 
 RED = (208, 32, 32)

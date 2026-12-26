@@ -118,8 +118,13 @@ def cmd_simulate(a: argparse.Namespace) -> int:
 def cmd_study(a: argparse.Namespace) -> int:
     from .study import full
 
-    d = full(Path(a.root), a.scale)
-    Path(a.out).write_text(json.dumps(d, indent=1) + "\n")
+    out = Path(a.out)
+    d = json.loads(out.read_text()) if a.only and out.exists() else {"seconds": {}}
+    new = full(Path(a.root), a.scale, a.only)
+    d = {**d, **new, "seconds": {**d["seconds"], **new["seconds"]}}
+    out.write_text(json.dumps(d, indent=1) + "\n")
+    if "decisions" not in d:
+        return 0
     q = d["decisions"]
     v = q["this_version"]
     print(f"{q['situations']} situations: right {v['right']:.1%}, open {v['open']:.1%}, wrong {v['wrong']:.2%}")
@@ -170,6 +175,8 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--out", default="results.json")
     m.add_argument("--scale", type=float, default=1.0, help="0.02 is a quick look")
     m.add_argument("--root", default=".", help="folder of the repository, for the comparison with original/")
+    parts = ["body", "decisions", "angle", "zoom", "pictures"]
+    m.add_argument("--only", nargs="+", choices=parts, help="measure only these parts and keep the others in the file")
     m.set_defaults(run=cmd_study)
 
     a = p.parse_args(argv)

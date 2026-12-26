@@ -259,8 +259,9 @@ def pictures(n: int, seed: int, size: tuple[int, int] = (1280, 720), view_m: tup
     }
 
 
-def full(root: Path | None = None, scale: float = 1.0, report=print) -> dict:
-    """Everything that is in results.json. scale 0.02 is a quick look with fewer situations."""
+def full(root: Path | None = None, scale: float = 1.0, only: list[str] | None = None, report=print) -> dict:
+    """Everything that is in results.json. scale 0.02 is a quick look with fewer situations.
+    only: names of the parts to measure, without it all of them."""
 
     def k(n: int) -> int:
         return max(20, round(n * scale))
@@ -274,6 +275,8 @@ def full(root: Path | None = None, scale: float = 1.0, report=print) -> dict:
     }
     out: dict = {"seconds": {}}
     for name, run in steps.items():
+        if only and name not in only:
+            continue
         t = time.perf_counter()
         out[name] = run()
         out["seconds"][name] = round(time.perf_counter() - t)
