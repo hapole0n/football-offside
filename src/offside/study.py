@@ -271,7 +271,7 @@ def full(root: Path | None = None, scale: float = 1.0, only: list[str] | None = 
         "decisions": lambda: decisions(k(10000), 1, root),
         "angle": lambda: sweep(k(800), 2, [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50], [0.0, 2.0, 4.0]),
         "zoom": lambda: zoom(k(800), 3, [25, 35, 45, 60, 80]),
-        "pictures": lambda: pictures(k(200), 4),
+        "pictures": lambda: pictures(k(200), 5),
     }
     out: dict = {"seconds": {}}
     for name, run in steps.items():

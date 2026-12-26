@@ -175,7 +175,7 @@ def decide(
     attackers = [i for i in sides if boxes[i].team == team]
     opponents = [i for i in people if boxes[i].team not in (None, team, "referee")]
     if unseen is None:
-        keeper = any(boxes[i].team == "keeper" for i in opponents)
+        keeper = any(boxes[i].team == "keeper" or pos.x[i] > pitch.LENGTH - 11 for i in opponents)
         goal = cal.to_image(np.array([[pitch.LENGTH, y] for y in (24.0, 34.0, 44.0)]))
         visible = ((goal > 0) & (goal < np.array(cal.size))).all()
         unseen = 0 if keeper or visible else 1
@@ -194,16 +194,26 @@ def decide(
         for i, b in enumerate(boxes)
         if b.label == "unclear" or (b.label == "player" and b.team is None and 0 < pos.y[i] < pitch.WIDTH)
     ]
-    for (
-        i,
-        r,
-    ) in rulings.items():  # somebody hidden in a crowd could be the second last opponent and move the line forward
+    hidden = _reach(cal, boxes, unclear)
+    # somebody hidden in a crowd could be the second last opponent and move the line forward
+    for i, r in rulings.items():
         line = -np.inf if r.margin is None else pos.x[i] - r.margin.metres
-        if r.verdict in (Verdict.OFFSIDE, Verdict.CLOSE) and any(pos.x[u] > line - 1 for u in unclear):
+        if r.verdict in (Verdict.OFFSIDE, Verdict.CLOSE) and any(x > line - 1 for x in hidden):
             rulings[i] = replace(r, verdict=Verdict.UNKNOWN, reason=HIDDEN)
     receiver = player if player is not None else max(rulings, key=lambda i: pos.x[i], default=None)
-    if player is None and receiver is not None and any(pos.x[u] > pos.x[receiver] for u in unclear):
+    if player is None and receiver is not None and any(x > pos.x[receiver] for x in hidden):
         rulings[receiver] = replace(rulings[receiver], verdict=Verdict.UNKNOWN, reason=HIDDEN)
     if receiver is not None and receiver not in rulings:
         raise ValueError(f"player {receiver} is not an attacker without the ball, choose one of {sorted(rulings)}")
     return Report(cal, boxes, pos, attackers, opponents, ball, rulings, receiver, holder, flipped)
+
+
+def _reach(cal: Calibration, boxes: list[Box], crowd: list[int]) -> list[float]:
+    """How close to the goal line somebody in each crowd can be: the one in front stands at the bottom of the box,
+    the one at the back has his head at its top."""
+    if not crowd:
+        return []
+    tall = float(np.median([b.y2 - b.y1 for b in boxes if b.label == "player"] or [0]))
+    front = np.array([[boxes[u].x2, boxes[u].y2] for u in crowd])
+    back = np.array([[boxes[u].x2, min(boxes[u].y2, boxes[u].y1 + tall)] for u in crowd])
+    return list(np.maximum(cal.to_pitch(front)[:, 0], cal.to_pitch(back)[:, 0]))

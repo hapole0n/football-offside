@@ -13,7 +13,7 @@ from offside.detect import FileDetector, OnnxDetector, decode_yolo
 from offside.figure import Figure
 from offside.pitch import POINTS
 from offside.rule import Verdict
-from offside.scene import Scene
+from offside.scene import Box, Scene
 from offside.teams import split
 
 
@@ -73,6 +73,26 @@ def test_hidden_players_are_admitted():
     r = check(draw.frame(s, CAM))
     assert r.ruling.verdict is Verdict.UNKNOWN
     assert "hide" in r.ruling.reason
+
+
+def test_a_crowd_can_hide_somebody_at_its_back():
+    """The one at the back is the second last opponent, the bottom of the common box is far behind him."""
+    cam = stand_camera(77, 25, size=(1280, 720), view_m=45, ahead=3)
+    cal = study.clicked(cam, np.random.default_rng(0), 0.0)
+    s = scene(0.8)
+    s.attackers = [f.at(f.foremost - 9) for f in s.attackers]
+    s.defenders = [
+        Figure(0, 54, team="blue").at(79),
+        *(f.at(f.foremost - 11) for f in s.defenders[1:3]),
+        s.defenders[3],
+    ]
+    s.ball = (s.attackers[2].foremost + 0.5, 26)
+    boxes = study.detected(s, cam, np.random.default_rng(0), 0.0)
+    far, near = boxes[3], boxes[5]
+    crowd = Box(min(far.x1, near.x1), far.y1, max(far.x2, near.x2), near.y2, "unclear")
+    rest = [b for b in boxes if b not in (far, near)]
+    assert decide(None, cal, rest, team="gold", player=None).ruling.verdict is Verdict.OFFSIDE
+    assert decide(None, cal, [*rest, crowd], team="gold", player=None).ruling.verdict is Verdict.UNKNOWN
 
 
 def test_command_line(picture, tmp_path, capsys):
