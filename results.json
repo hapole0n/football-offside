@@ -4,7 +4,7 @@
   "decisions": 174,
   "angle": 299,
   "zoom": 22,
-  "pictures": 514
+  "pictures": 698
  },
  "body": {
   "bias": [
@@ -602,29 +602,45 @@
   }
  ],
  "pictures": {
-  "pictures": 200,
-  "seed": 5,
+  "pictures": 600,
+  "seed": 61,
   "size": [
    1280,
    720
   ],
+  "view_m": [
+   30,
+   50
+  ],
+  "referee": true,
   "lines": {
-   "found": 197,
-   "refused": 3
+   "found": 569,
+   "wrong": 2,
+   "refused": 29
   },
-  "line_shift_median_cm": 2.1,
-  "line_shift_p95_cm": 11.7,
+  "line_shift_median_cm": 2.5,
+  "line_shift_p95_cm": 14.0,
   "decisions": {
-   "open": 129,
-   "right": 71
+   "right": 87,
+   "wrong": 0,
+   "open": 513
+  },
+  "open_share": 0.855,
+  "clear": 87,
+  "wrong_share_at_most": 0.0338,
+  "narrower_than_36_m": {
+   "right": 20,
+   "wrong": 0,
+   "open": 174
   },
   "open_because": {
-   "players hide each other closer to the goal line": 69,
-   "too close": 17,
-   "nobody found at the ball, so the attacking team is not known, give --team": 37,
-   "no attacker found apart from the one with the ball": 1,
-   "fewer than two opponents found, the line is not known": 2,
-   "lines not found": 3
-  }
+   "players closer to the goal line hide each other or belong to no team": 263,
+   "nobody found at the ball, so the attacking team is not known, give --team": 170,
+   "not certain who the goalkeeper is, give --unseen": 31,
+   "lines not found": 29,
+   "too close": 16,
+   "no attacker found apart from the one with the ball": 4
+  },
+  "wrong_pictures": []
  }
 }

@@ -262,6 +262,7 @@ def upper_limit(wrong: int, n: int, level: float = 0.95) -> float:
 
 
 def summary(rows: list[dict], seed: int) -> dict:
+    """The counts for results.json from the rows of `judged`."""
     c = Counter(r["kind"] for r in rows)
     shift = [r["shift_cm"] for r in rows if r["shift_cm"] is not None]
     clear = c["right"] + c["wrong"]
