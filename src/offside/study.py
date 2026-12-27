@@ -7,17 +7,18 @@ import sys
 import time
 from collections import Counter
 from dataclasses import replace
+from math import comb
 from pathlib import Path
 
 import numpy as np
 
-from . import finder, measure, pitch
+from . import measure, pitch
 from .calibration import CalibrationError, from_points
 from .camera import Camera, stand_camera
 from .check import check, decide
 from .draw import frame
 from .rule import Verdict
-from .scene import BALL_R, Box, Scene, ball_box, box_of, random_scene
+from .scene import BALL_R, Box, Scene, add_referee, ball_box, box_of, random_scene
 
 SIZE = (1920, 1080)
 MARKS = [
@@ -223,40 +224,74 @@ def _kind(said: str, truth: str) -> str:
     return "right" if said == truth else "wrong" if said in ("offside", "onside") else "open"
 
 
-def pictures(n: int, seed: int, size: tuple[int, int] = (1280, 720), view_m: tuple[float, float] = (36, 50)) -> dict:
-    """The whole way from drawn pictures: lines, players, teams, decision."""
-    rng = np.random.default_rng(seed)
-    c, lines, shift, open_why = Counter(), Counter(), [], Counter()
-    for _ in range(n):
-        s = random_scene(rng, float(rng.uniform(-1.5, 1.5)))
-        cam = view(s, float(rng.uniform(-30, 30)), rng, float(rng.uniform(*view_m)), size)
-        im = frame(s, cam)
-        try:
-            cal, _ = finder.find(im)
-        except CalibrationError:
-            lines["refused"] += 1
-            c["open"] += 1
-            open_why["lines not found"] += 1
-            continue
-        on = np.array([[s.line, y] for y in np.linspace(14, 54, 5)])
-        e = np.abs(cal.to_pitch(cam.project(np.column_stack([on, np.zeros(5)])))[:, 0] - s.line).max()
-        lines["found" if e < 0.5 else "wrong"] += 1
-        shift.append(100 * e)
+def picture(i: int, seed: int, size: tuple[int, int] = (1280, 720), view_m: tuple[float, float] = (30, 50)):
+    """Picture number i of a measurement: the situation with a referee, and the camera."""
+    rng = np.random.default_rng([seed, i])
+    s = random_scene(rng, float(rng.uniform(-1.5, 1.5)))
+    wide = float(rng.uniform(*view_m))
+    cam = view(s, float(rng.uniform(-30, 30)), rng, wide, size)
+    return add_referee(s, np.random.default_rng([seed, i, 1])), cam, wide
+
+
+def judged(i: int, seed: int) -> dict:
+    """The whole way for one drawn picture: lines, players, teams, decision."""
+    s, cam, wide = picture(i, seed)
+    out = {"picture": i, "view_m": round(wide, 1), "truth": s.truth.verdict.value}
+    im = frame(s, cam)
+    try:
         r = check(im)
-        k = _kind(r.ruling.verdict.value, s.truth.verdict.value)
-        c[k] += 1
-        if k == "open":
-            open_why["too close" if r.ruling.verdict is Verdict.CLOSE else r.ruling.reason] += 1
+    except CalibrationError:
+        return {**out, "kind": "open", "why": "lines not found", "shift_cm": None}
+    on = np.array([[s.line, y] for y in np.linspace(14, 54, 5)])
+    e = np.abs(r.calibration.to_pitch(cam.project(np.column_stack([on, np.zeros(5)])))[:, 0] - s.line).max()
+    v = r.ruling.verdict
+    why = "too close" if v is Verdict.CLOSE else r.ruling.reason
+    return {**out, "kind": _kind(v.value, out["truth"]), "why": why, "shift_cm": round(100 * float(e), 2)}
+
+
+def upper_limit(wrong: int, n: int, level: float = 0.95) -> float:
+    """Clopper-Pearson: the largest true share that still gives so few wrong ones among n, one-sided."""
+    if wrong >= n:
+        return 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        p = (lo + hi) / 2
+        few = sum(comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(wrong + 1))
+        lo, hi = (p, hi) if few > 1 - level else (lo, p)
+    return hi
+
+
+def summary(rows: list[dict], seed: int) -> dict:
+    c = Counter(r["kind"] for r in rows)
+    shift = [r["shift_cm"] for r in rows if r["shift_cm"] is not None]
+    clear = c["right"] + c["wrong"]
+    narrow = [r for r in rows if r["view_m"] < 36]
     return {
-        "pictures": n,
+        "pictures": len(rows),
         "seed": seed,
-        "size": list(size),
-        "lines": dict(lines),
+        "size": [1280, 720],
+        "view_m": [30, 50],
+        "referee": True,
+        "lines": {
+            "found": sum(e < 50 for e in shift),
+            "wrong": sum(e >= 50 for e in shift),
+            "refused": len(rows) - len(shift),
+        },
         "line_shift_median_cm": round(float(np.median(shift)), 1),
         "line_shift_p95_cm": round(float(np.percentile(shift, 95)), 1),
-        "decisions": dict(c),
-        "open_because": dict(open_why),
+        "decisions": {k: c[k] for k in ("right", "wrong", "open")},
+        "open_share": round(c["open"] / len(rows), 3),
+        "clear": clear,
+        "wrong_share_at_most": round(upper_limit(c["wrong"], clear), 4),
+        "narrower_than_36_m": {k: sum(r["kind"] == k for r in narrow) for k in ("right", "wrong", "open")},
+        "open_because": dict(Counter(r["why"] for r in rows if r["kind"] == "open").most_common()),
+        "wrong_pictures": [r["picture"] for r in rows if r["kind"] == "wrong"],
     }
+
+
+def pictures(n: int, seed: int) -> dict:
+    """The whole way from drawn pictures with a referee, a third of them with a narrow view."""
+    return summary([judged(i, seed) for i in range(n)], seed)
 
 
 def full(root: Path | None = None, scale: float = 1.0, only: list[str] | None = None, report=print) -> dict:
@@ -271,7 +306,7 @@ def full(root: Path | None = None, scale: float = 1.0, only: list[str] | None = 
         "decisions": lambda: decisions(k(10000), 1, root),
         "angle": lambda: sweep(k(800), 2, [-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50], [0.0, 2.0, 4.0]),
         "zoom": lambda: zoom(k(800), 3, [25, 35, 45, 60, 80]),
-        "pictures": lambda: pictures(k(200), 5),
+        "pictures": lambda: pictures(k(600), 61),
     }
     out: dict = {"seconds": {}}
     for name, run in steps.items():
@@ -284,4 +319,4 @@ def full(root: Path | None = None, scale: float = 1.0, only: list[str] | None = 
     return out
 
 
-__all__ = ["BALL_R", "decisions", "fit_body", "full", "pictures", "sweep", "zoom"]
+__all__ = ["BALL_R", "decisions", "fit_body", "full", "pictures", "summary", "sweep", "upper_limit", "zoom"]

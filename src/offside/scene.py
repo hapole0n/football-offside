@@ -101,3 +101,10 @@ def random_scene(rng: np.random.Generator, margin: float) -> Scene:
     attackers += [random_figure(rng, 0, ys[5 + i], "gold").at(line - rng.uniform(1.0, 9.0)) for i in range(2)]
     passer = random_figure(rng, 0, ys[7], "gold").at(line - float(rng.uniform(6, 16)))
     return Scene([*attackers, passer], defenders, (passer.foremost + float(rng.uniform(0.4, 1.2)), passer.y), 0)
+
+
+def add_referee(scene: Scene, rng: np.random.Generator) -> Scene:
+    """A referee around the play, from a generator of its own: the situations of `random_scene` stay the same."""
+    f = random_figure(rng, 0, float(rng.uniform(10, 58)), "referee")
+    scene.others.append(f.at(min(scene.line + float(rng.uniform(-14, 8)), LENGTH - 1)))
+    return scene

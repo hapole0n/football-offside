@@ -108,7 +108,13 @@ def plan(shot: Shot, w: int, h: int, x0: float = 66.0) -> Image.Image:
         if b.label == "ball":
             cv2.circle(im, (round(u), round(v)), 4, WHITE, -1, cv2.LINE_AA)
             continue
-        kit = "keeper" if b.team == "keeper" else "gold" if i in r.attackers else "blue"
+        # gray: nobody was found at the ball, so the teams are not known, or a colour that belongs to no team
+        if b.team == "keeper":
+            shirt = draw.KITS["keeper"]["shirt"]
+        elif b.team is None or not r.attackers:
+            shirt = (150, 150, 150)
+        else:
+            shirt = draw.KITS["gold" if i in r.attackers else "blue"]["shirt"]
         cv2.circle(
             im,
             (round(u), round(v)),
@@ -117,7 +123,7 @@ def plan(shot: Shot, w: int, h: int, x0: float = 66.0) -> Image.Image:
             -1,
             cv2.LINE_AA,
         )
-        cv2.circle(im, (round(u), round(v)), 5, draw.KITS[kit]["shirt"], -1, cv2.LINE_AA)
+        cv2.circle(im, (round(u), round(v)), 5, shirt, -1, cv2.LINE_AA)
     return Image.fromarray(im)
 
 

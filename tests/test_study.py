@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from offside import measure, study
+from offside.scene import add_referee, random_scene
 
 ROOT = Path(__file__).parents[1]
 
@@ -39,3 +40,26 @@ def test_the_band_holds_what_it_promises(results):
 def test_without_noise_the_body_is_the_only_error():
     d = study.sweep(60, 79, [0], [0.0], click_px=0.0)[0]
     assert d["p95_cm"] < 30
+
+
+def test_the_limit_behind_a_small_count():
+    """Known answers: 1 - 0.05 ** (1 / n) for none, tables of Clopper and Pearson for one of 100 (one-sided)."""
+    assert study.upper_limit(0, 71) == pytest.approx(1 - 0.05 ** (1 / 71), abs=1e-6)
+    assert study.upper_limit(1, 100) == pytest.approx(0.0466, abs=1e-4)
+    assert study.upper_limit(3, 3) == 1
+
+
+def test_the_referee_does_not_change_the_situation():
+    a, b = np.random.default_rng(8), np.random.default_rng(8)
+    plain, judged = random_scene(a, 0.5), add_referee(random_scene(b, 0.5), np.random.default_rng(1))
+    assert (plain.players, plain.ball, plain.truth) == (judged.players, judged.ball, judged.truth)
+    assert a.random() == b.random()
+    assert [f.team for f in judged.others] == ["referee"]
+
+
+def test_pictures_are_counted(results):
+    """The first pictures of the measurement: every one in one group, no clear wrong decision."""
+    d = study.pictures(6, results["pictures"]["seed"])
+    assert sum(d["decisions"].values()) == d["pictures"] == 6
+    assert d["clear"] == d["decisions"]["right"] + d["decisions"]["wrong"]
+    assert d["decisions"]["wrong"] == sum(i < 6 for i in results["pictures"]["wrong_pictures"])

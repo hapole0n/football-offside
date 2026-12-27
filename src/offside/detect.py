@@ -56,6 +56,9 @@ class ColourDetector:
         gray = (thing & pale).astype(np.uint8)
         thin = gray.astype(bool) & ~cv2.morphologyEx(gray, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         body = (thing & ~thin).astype(np.uint8)
+        # white shorts on a painted line were taken away with the paint: fill the gap between the shirt and the socks
+        gap = cv2.morphologyEx(body, cv2.MORPH_CLOSE, np.ones((h // 30 | 1, 1), np.uint8)).astype(bool)
+        body |= (gap & on & pale & paint).astype(np.uint8)
         joined = cv2.morphologyEx(body, cv2.MORPH_CLOSE, np.ones((5, 3), np.uint8))
         n, _, st, _ = cv2.connectedComponentsWithStats(joined)
         out, balls = [], []
@@ -71,12 +74,12 @@ class ColourDetector:
             if 1.1 * metre < bh < 2.3 * metre and 0.2 * metre < bw < 1.8 * metre and area < 1.5 * metre**2:
                 out.append(Box(*box, "player"))
             elif (
-                bh >= 1.1 * metre
+                bh >= 0.5 * metre
                 and bw >= 0.2 * metre
-                and area > 0.3 * metre**2
+                and area > 0.1 * metre**2
                 and _coloured(body, pale, x, y, bw, bh)
             ):
-                out.append(Box(*box, "unclear"))  # most often two players, one behind the other
+                out.append(Box(*box, "unclear"))  # two players, one behind the other, or a part of one
             elif 0.14 * metre < bw < 0.42 * metre and 0.6 < bw / bh < 1.7 and area > 0.6 * bw * bh and _off_paint(at):
                 bright = float(rgb[y : y + bh, x : x + bw].reshape(-1, 3).min(1).mean()) / 255
                 if bright > 0.45:

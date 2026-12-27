@@ -14,7 +14,9 @@ from .rule import Ruling, Verdict, judge
 from .scene import Box
 from .teams import shirt_colour, split
 
-HIDDEN = "players hide each other closer to the goal line"
+HIDDEN = "players closer to the goal line hide each other or belong to no team"
+KEEPER = "not certain who the goalkeeper is, give --unseen"
+KEEPER_M = 11.0  # somebody in a third colour this close to a goal line that is in the picture is the goalkeeper
 
 
 @dataclass
@@ -115,8 +117,9 @@ def check(
     points: pixels of named points of the pitch (`pitch.POINTS`), without them the lines are searched for.
     team: the attacking team, "1" or "2" (or the name from a box file), without it the team of the player at the ball.
     player: number of the attacker in question, without it the one closest to the goal line.
-    unseen: opponents outside the picture closer to the goal line. Without it: 1 when no goalkeeper is found and the
-    goal line is not visible.
+    unseen: opponents outside the picture closer to the goal line. Without it every possible goalkeeper is tried:
+    each person in a third colour, a field player close to the goal line, and somebody who is not in the picture. When
+    they do not give the same decision, the answer is `cannot tell`.
     """
     flip = attack == "left"
     h, w = rgb.shape[:2]
@@ -157,8 +160,9 @@ def decide(
         for i, k in zip(people, split([shirt_colour(rgb, boxes[i]) for i in people]), strict=True):
             boxes[i] = replace(boxes[i], team=None if k is None else str(k + 1))
     boxes = list(boxes)
+    known = any(boxes[i].team == "keeper" for i in people)  # named in a file with boxes
     loose = [i for i in people if boxes[i].team is None]
-    if loose:  # the third colour closest to the goal is the goalkeeper, the others are referees
+    if loose and not known:  # the third colour closest to the goal is the goalkeeper, the others are referees
         k = max(loose, key=lambda i: pos.x[i])
         if pos.x[k] > pitch.LENGTH - 25:
             boxes[k] = replace(boxes[k], team="keeper")
@@ -174,21 +178,25 @@ def decide(
         return Report(cal, boxes, pos, [], [], ball, {}, None, holder, flipped)
     attackers = [i for i in sides if boxes[i].team == team]
     opponents = [i for i in people if boxes[i].team not in (None, team, "referee")]
-    if unseen is None:
-        keeper = any(boxes[i].team == "keeper" or pos.x[i] > pitch.LENGTH - 11 for i in opponents)
-        goal = cal.to_image(np.array([[pitch.LENGTH, y] for y in (24.0, 34.0, 44.0)]))
-        visible = ((goal > 0) & (goal < np.array(cal.size))).all()
-        unseen = 0 if keeper or visible else 1
-    rulings = {
-        i: judge(
-            [pos.lead(i, j) for j in opponents],
-            None if ball is None else pos.lead(i, ball),
-            pos.lead_over(i),
-            unseen=unseen,
-        )
-        for i in attackers
-        if i != holder
-    }
+    if unseen is not None or known:
+        cases = [(opponents, unseen or 0)]
+    else:
+        field = [i for i in opponents if i not in loose]
+        cases = _keepers(cal, pos, field, loose)
+        opponents = field + loose
+
+    def rule(i: int) -> Ruling:
+        """Clear only when every possible goalkeeper gives the same decision."""
+        every = []
+        for who, out in cases:
+            over_ball = None if ball is None else pos.lead(i, ball)
+            r = judge([pos.lead(i, j) for j in who], over_ball, pos.lead_over(i), unseen=out)
+            every.append(r if r.opponent is None else replace(r, opponent=opponents.index(who[r.opponent])))
+        if len({r.verdict for r in every}) > 1:
+            return Ruling(Verdict.UNKNOWN, KEEPER)
+        return min(every, key=lambda r: np.inf if r.margin is None else abs(r.margin.metres))
+
+    rulings = {i: rule(i) for i in attackers if i != holder}
     unclear = [
         i
         for i, b in enumerate(boxes)
@@ -206,6 +214,23 @@ def decide(
     if receiver is not None and receiver not in rulings:
         raise ValueError(f"player {receiver} is not an attacker without the ball, choose one of {sorted(rulings)}")
     return Report(cal, boxes, pos, attackers, opponents, ball, rulings, receiver, holder, flipped)
+
+
+def _keepers(cal: Calibration, pos: Positions, field: list[int], third: list[int]) -> list[tuple[list[int], int]]:
+    """Who the last men can be: opponents in the picture and how many more stand outside it, closer to the goal line.
+
+    field: opponents in the shirt of the team. third: people in another colour, each is a goalkeeper or a referee.
+    """
+    goal = cal.to_image(np.array([[pitch.LENGTH, y] for y in (24.0, 34.0, 44.0)]))
+    visible = bool(((goal > 0) & (goal < np.array(cal.size))).all())
+    in_goal = [i for i in third if pos.x[i] > pitch.LENGTH - KEEPER_M]
+    sure = visible and bool(in_goal)
+    cases = [([*field, i], 0) for i in (in_goal if sure else third)]
+    if not sure:  # outside the picture, or in front of the net and not found
+        cases.append((field, 1))
+    if (visible and not third) or any(pos.x[i] > pitch.LENGTH - KEEPER_M for i in field):
+        cases.append((field, 0))  # a goalkeeper whose shirt looks like the shirts of his team
+    return cases
 
 
 def _reach(cal: Calibration, boxes: list[Box], crowd: list[int]) -> list[float]:
