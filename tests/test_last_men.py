@@ -8,7 +8,7 @@ from offside.camera import stand_camera
 from offside.check import check
 from offside.figure import Figure
 from offside.rule import Verdict
-from offside.scene import Scene, random_scene
+from offside.scene import Scene, box_of, random_scene
 from offside.study import view
 
 
@@ -37,6 +37,28 @@ def test_no_clear_wrong_decision(scene, angle, ahead, view_m):
     last = scene.defenders[0].foremost
     im = draw.frame(scene, stand_camera(last, angle, size=(1280, 720), view_m=view_m, ahead=ahead))
     assert check(im).ruling.verdict in (scene.truth.verdict, Verdict.CLOSE, Verdict.UNKNOWN)
+
+
+def last_defender_on_the_line():
+    """Picture, report, and the true box of the last defender, whose white shorts are in front of a painted line."""
+    scene, cam = situation(88.4, 3, 103), stand_camera(88.4, 0, size=(1280, 720), view_m=36, ahead=-3)
+    return draw.frame(scene, cam), box_of(scene.defenders[0], cam).array
+
+
+def test_white_shorts_on_a_painted_line_do_not_split_the_player():
+    im, true = last_defender_on_the_line()
+    players = np.array([b.array for b in check(im).boxes if b.label == "player"])
+    assert np.abs(players - true).max(1).min() < 5
+
+
+def test_half_a_player_counts_as_somebody_hidden():
+    """His lower half is covered with grass, so his place is not known."""
+    im, true = last_defender_on_the_line()
+    x1, y1, x2, y2 = true.astype(int)
+    im[(y1 + y2) // 2 : y2 + 4, x1 - 4 : x2 + 5] = im[y2, x1 - 12]
+    report = check(im)
+    assert [b.label for b in report.boxes].count("unclear") == 1
+    assert report.ruling.verdict is Verdict.UNKNOWN
 
 
 def test_a_goalkeeper_in_front_of_the_net_is_not_forgotten():
