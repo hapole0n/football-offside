@@ -10,7 +10,7 @@ English | [Polski](README.pl.md)
 
 The program takes one picture of a football match, finds the pitch in it, draws the offside line in perspective and says how many centimetres the attacker is ahead. It also says how large the error of that number is. When the lead is smaller than the error, the answer is `close`.
 
-I measured it on 10 000 simulated situations with known truth. Half of the measured leads are within 12 cm of the truth, 95 % are within 40 cm. A clear decision was wrong in 17 of them (0.17 %), and 24 % were left open. My first version from June 2026 was wrong in 33 % of the same situations.
+Everything here is simulated or drawn, the program was never tried on a photo of a real match. In 10 000 simulated situations the points of the pitch (1.5 px off), the boxes of the players (2 px off), the teams and the attacker were given. Half of the measured leads are within 12 cm of the truth, 95 % are within 40 cm. A clear decision was wrong in 17 situations (0.17 %), and 24 % were left open. The first version from June 2026 was wrong in 33 % of the same situations. When the program has to find everything in drawn pictures by itself, it leaves 86 % of them open.
 
 ![Two attacks, one onside and one offside, with the measured lead, its error band and the true lead](docs/assets/attack.webp)
 
@@ -28,7 +28,7 @@ Every frame of this film is drawn, then judged from its pixels by the code behin
 
 With perfect boxes and a level camera the 95 % error is still 28 cm. A box shows where a person ends in the picture. It does not show whether that edge is a boot, a shoulder or an arm, and arms do not count.
 
-The program predicts its own error for every picture. The promised 95 % band contained the truth in 93.8 % of the 10 000 situations, so it is slightly too narrow.
+The program predicts its own error for every picture. The promised 95 % band contained the truth in 93.8 % of the 10 000 situations, so it is slightly too narrow. It is least reliable for a camera level with the line, where it held the truth in about 90 to 92 %.
 
 ![The same moment from different seats on the stand, the error grows with the angle](docs/assets/seats.webp)
 
@@ -38,7 +38,7 @@ This is one moment, 40 cm offside, seen from different seats. The boxes in this 
 
 ![Right, open and wrong decisions of the first version and of this one](docs/assets/decisions.png)
 
-Both versions got the same boxes, the right teams and the right attacker. The first one compared the middles of the boxes in pixels, so its line was vertical in the picture. That is only correct for a camera exactly level with the line, and here the camera stands up to 35 degrees to the side.
+Both versions got the same boxes, the right teams and the right attacker. The first one compared the middles of the boxes in pixels, so its line was vertical in the picture. That is only correct for a camera exactly level with the line, and here the camera stands up to 35 degrees to the side. The limits of the first version are in pixels, so its boxes were scaled to a picture 1280 px wide.
 
 ## How it works
 
@@ -58,15 +58,15 @@ flowchart LR
 
 ![The search for the pitch step by step: grass, white lines, trials, the fitted pitch](docs/assets/find_lines.webp)
 
-**The pitch.** The finder takes two flat and two steep white lines and tries them as every pair of real pitch lines. A trial gives four crossings and so a homography. Trials that need an impossible camera are dropped, the others are compared with the white pixels, and the best one is fitted to all of them. On 200 drawn pictures it found the pitch in 197 and refused 3. The offside line was 2.1 cm off (median), and 95 % were below 11.7 cm.
+**The pitch.** The finder takes two flat and two steep white lines and tries them as every pair of real pitch lines. A trial gives four crossings and so a homography. Trials that need an impossible camera are dropped, the others are compared with the white pixels, and the best one is fitted to all of them. On 600 drawn pictures it found the pitch in 569, refused 29 and was more than 50 cm off in 2, which were left open. The offside line was 2.5 cm off (median), and 95 % were below 14.0 cm.
 
-**The error.** The fit gives eight numbers and their covariance. The camera shifts the attacker and the defender almost equally, so the error of the lead is calculated for the difference and not for each of them alone. To this I add the edges of the boxes and the unknown part of the body, which was fitted on 4005 simulated players with a different seed.
+**The error.** The fit gives eight numbers and their covariance. The camera shifts the attacker and the defender almost equally, so the error of the lead is calculated for the difference and not for each of them alone. The edges of the boxes and the unknown part of the body are added to this. The part of the body was fitted on 4005 simulated players with a different seed.
 
 **The rule.** [rule.py](src/offside/rule.py) knows nothing about pictures. It gets leads with errors and checks the own half, the ball and the second last opponent, who may also be the goalkeeper. If two defenders stand almost level, the lead has to be large enough over both. A missing ball gives `cannot tell` only when the ball would decide.
 
 **The players.** A detector is anything that returns boxes. The one that is included looks for things on the grass that are not grass, and it is made for drawn pictures. For photos there is an adapter for YOLO models in ONNX and one for Ultralytics.
 
-From pixels alone, with that simple detector, the 200 pictures gave 71 right decisions, no wrong one and 129 open ones. In 69 of the open ones players hide each other, in 37 nobody was found at the ball, so the attacking team was not known. An earlier run on 200 other pictures gave 2 wrong decisions. I corrected their causes, they are in the table below, and measured again on new pictures.
+From pixels alone, with that simple detector, 600 drawn pictures with a referee, which show 30 to 50 m of the pitch, gave 87 right decisions, no wrong one and 513 open ones. With so few clear decisions the true share of wrong ones can still be up to 3.4 % (Clopper-Pearson, 95 %). In 263 of the open ones somebody closer to the goal line is hidden or belongs to no team, for example the referee. In 170 nobody was found at the ball, so the attacking team was not known, and in 31 it was not certain who the goalkeeper is. Earlier runs on other pictures gave wrong decisions. Their causes are corrected (table below) and the measurement was repeated on new pictures.
 
 ## What went wrong and what I changed
 
@@ -76,10 +76,12 @@ From pixels alone, with that simple detector, the 200 pictures gave 71 right dec
 | June 2026 | limits of 25 and 55 pixels, whatever the zoom | centimetres and an error for each picture |
 | June 2026 | the attacking team was the team of the most advanced player, with a goalkeeper in the picture usually his | team of the player at the ball, or `--team` |
 | June 2026 | no ball found, and still a high risk of offside | `cannot tell` |
-| June 2026 | goalkeeper and referee were forced into one of two teams | a third colour is kept apart |
+| June 2026 | goalkeeper and referee were forced into one of two teams | a third colour belongs to no team, each person in it can be the goalkeeper or a referee |
 | this version | two players in one box had a mixed shirt colour, were taken for a referee and gave a clear onside | players who hide each other block the decision, `tests/test_picture.py` |
 | this version | three players in one box: only the front one was considered, although the one at the back was closer to the goal | the box counts as far as its last player can reach |
-| this version | a goalkeeper taken for a field player was counted twice, once in the picture and once outside it | an opponent within 11 m of the goal line counts as the goalkeeper |
+| this version | a goalkeeper taken for a field player was counted twice, once in the picture and once outside it | the decision is made once for every possible goalkeeper, in the picture or outside it, and is clear only when all agree |
+| this version | a referee was counted as the goalkeeper, or a goalkeeper in front of the net was not found, and the wrong answer was still clear | the same check, otherwise `cannot tell`, `tests/test_last_men.py` |
+| this version | white shorts on a painted line were removed with the paint, so the last defender disappeared and nothing was said | the gap between shirt and socks is filled, any other coloured piece from half a metre up counts as a hidden player |
 | this version | a homography has no scale, the drawing code expected metres, so painted lines were taken for players | the scale is set before drawing |
 
 ## Run it
@@ -109,7 +111,7 @@ offside check runs/sim/scene_00.png --points corner-far=814,218 box-front-far=56
 
 With a YOLO11 model that you exported to ONNX: `pip install -e ".[onnx]"`, then `--model yolo11n.onnx`. `--attack left` is for the goal on the left, `--boxes file.json` takes your own boxes.
 
-`offside study` repeats every number on this page and writes [results.json](results.json). It took 17 minutes on two shared cores. [notebooks/offside.ipynb](notebooks/offside.ipynb) goes through one situation with pictures.
+`offside study` repeats every number on this page and writes [results.json](results.json). It takes about 20 minutes on two shared cores. [notebooks/offside.ipynb](notebooks/offside.ipynb) goes through one situation with pictures.
 
 ## Structure
 
@@ -123,9 +125,10 @@ tools/        films.py, match.py and make_assets.py draw the pictures
 
 ## Limits
 
-- Tested only on simulated and drawn pictures. I did not measure it on photos of real matches, and a real detector and real shirts will be worse. The ONNX adapter was tested with a small artificial model, not with YOLO.
+- Tested only on simulated and drawn pictures. It was not measured on photos of real matches, and a real detector and real shirts will be worse. The ONNX adapter was tested with a small artificial model, not with YOLO.
 - The picture has to show the moment of the pass. The program does not look for it.
-- It judges the position only, not whether the player takes part in play.
+- When no goalkeeper is found, the program assumes that he is near his goal, `--unseen` changes that.
+- It judges the position only. It does not know whether the player takes part in play or whether the ball comes from a goal kick, a throw-in or a corner, where there is no offside offence.
 - No lens distortion. The pitch is assumed to be 105 x 68 m.
 - The ball is taken as lying on the ground.
 - The camera has to stand on the long side of the pitch, and the lines have to be white on green.

@@ -10,7 +10,7 @@
 
 Program dostaje jedno zdjęcie z meczu, znajduje na nim boisko, rysuje linię spalonego w perspektywie i podaje, o ile centymetrów napastnik ją wyprzedza. Podaje też, jak duży może być błąd tej liczby. Gdy przewaga jest mniejsza od błędu, odpowiedź brzmi `close`, czyli za blisko, żeby rozstrzygnąć.
 
-Sprawdziłem to na 10 000 symulowanych sytuacji, w których prawda jest znana. Połowa zmierzonych przewag różni się od prawdy najwyżej o 12 cm, a 95 % najwyżej o 40 cm. Jednoznaczna decyzja była błędna w 17 przypadkach (0,17 %), a 24 % sytuacji program zostawił bez rozstrzygnięcia. Moja pierwsza wersja z czerwca 2026 myliła się w 33 % tych samych sytuacji.
+Wszystko jest tu symulowane albo narysowane, programu nie sprawdzono na żadnym zdjęciu z prawdziwego meczu. W 10 000 symulowanych sytuacji podane były punkty boiska (z błędem 1,5 px), ramki zawodników (z błędem 2 px), drużyny i napastnik. Połowa zmierzonych przewag różni się od prawdy najwyżej o 12 cm, a 95 % najwyżej o 40 cm. Jednoznaczna decyzja była błędna w 17 sytuacjach (0,17 %), a 24 % program zostawił bez rozstrzygnięcia. Pierwsza wersja z czerwca 2026 myliła się w 33 % tych samych sytuacji. Gdy program musi sam znaleźć wszystko na narysowanych obrazach, nie rozstrzyga 86 % z nich.
 
 ![Dwa ataki, jeden bez spalonego i jeden ze spalonym, ze zmierzoną przewagą, pasem błędu i prawdziwą przewagą](docs/assets/attack.webp)
 
@@ -28,7 +28,7 @@ Każda klatka tego filmu jest narysowana, a potem oceniona z samych pikseli prze
 
 Nawet przy idealnych ramkach i kamerze stojącej na wysokości linii 95-procentowy błąd wynosi 28 cm. Ramka pokazuje, gdzie człowiek kończy się na zdjęciu, ale nie mówi, czy na jej brzegu jest but, bark czy ręka, a ręce się nie liczą.
 
-Program sam przewiduje błąd dla każdego zdjęcia. Prawda mieściła się w zapowiedzianym pasie 95 % w 93,8 % z 10 000 sytuacji, więc pas jest trochę za wąski.
+Program sam przewiduje błąd dla każdego zdjęcia. Prawda mieściła się w zapowiedzianym pasie 95 % w 93,8 % z 10 000 sytuacji, więc pas jest trochę za wąski. Najmniej pewny jest przy kamerze stojącej na wysokości linii, gdzie prawda mieściła się w nim w około 90 do 92 % sytuacji.
 
 ![Ta sama chwila z różnych miejsc na trybunie, błąd rośnie z kątem](docs/assets/seats.webp)
 
@@ -38,7 +38,7 @@ To jest jedna chwila, 40 cm spalonego, widziana z różnych miejsc. Ramki w tym 
 
 ![Decyzje dobre, nierozstrzygnięte i błędne w pierwszej i w obecnej wersji](docs/assets/decisions.png)
 
-Obie wersje dostały te same ramki, dobrze podzielone drużyny i właściwego napastnika. Pierwsza porównywała środki ramek w pikselach, więc jej linia była na zdjęciu pionowa. To się zgadza tylko wtedy, gdy kamera stoi dokładnie na wysokości linii, a tutaj stoi do 35 stopni z boku.
+Obie wersje dostały te same ramki, dobrze podzielone drużyny i właściwego napastnika. Pierwsza porównywała środki ramek w pikselach, więc jej linia była na zdjęciu pionowa. To się zgadza tylko wtedy, gdy kamera stoi dokładnie na wysokości linii, a tutaj stoi do 35 stopni z boku. Progi pierwszej wersji są w pikselach, dlatego jej ramki przeskalowano do obrazu o szerokości 1280 px.
 
 ## Jak to działa
 
@@ -58,15 +58,15 @@ flowchart LR
 
 ![Szukanie boiska krok po kroku: trawa, białe linie, próby, dopasowane boisko](docs/assets/find_lines.webp)
 
-**Boisko.** Program bierze dwie płaskie i dwie strome białe linie i sprawdza je jako każdą możliwą parę prawdziwych linii boiska. Jedna próba daje cztery przecięcia, a z nich homografię. Próby, które wymagałyby niemożliwej kamery, odpadają, a pozostałe program porównuje z białymi pikselami i najlepszą dopasowuje do nich wszystkich. Na 200 narysowanych obrazach znalazł boisko w 197, a w 3 odmówił. Linia spalonego była przesunięta o 2,1 cm (mediana), w 95 % przypadków o mniej niż 11,7 cm.
+**Boisko.** Program bierze dwie płaskie i dwie strome białe linie i sprawdza je jako każdą możliwą parę prawdziwych linii boiska. Jedna próba daje cztery przecięcia, a z nich homografię. Próby, które wymagałyby niemożliwej kamery, odpadają, a pozostałe program porównuje z białymi pikselami i najlepszą dopasowuje do nich wszystkich. Na 600 narysowanych obrazach znalazł boisko w 569, w 29 odmówił, a w 2 pomylił się o ponad 50 cm i niczego nie rozstrzygnął. Linia spalonego była przesunięta o 2,5 cm (mediana), w 95 % przypadków o mniej niż 14,0 cm.
 
-**Błąd.** Dopasowanie daje osiem liczb i ich kowariancję. Błąd kamery przesuwa napastnika i obrońcę prawie tak samo, dlatego błąd przewagi liczę dla różnicy, a nie dla każdego z nich osobno. Do tego dochodzą brzegi ramek i nieznana część ciała, dopasowana na 4005 symulowanych zawodnikach z innym ziarnem losowym.
+**Błąd.** Dopasowanie daje osiem liczb i ich kowariancję. Błąd kamery przesuwa napastnika i obrońcę prawie tak samo, dlatego błąd przewagi jest liczony dla różnicy, a nie dla każdego z nich osobno. Do tego dochodzą brzegi ramek i nieznana część ciała, dopasowana na 4005 symulowanych zawodnikach z innym ziarnem losowym.
 
 **Przepis.** Plik [rule.py](src/offside/rule.py) nic nie wie o zdjęciach. Dostaje przewagi z błędami i sprawdza własną połowę, piłkę i przedostatniego przeciwnika, którym może być także bramkarz. Jeśli dwóch obrońców stoi prawie równo, przewaga musi być wystarczająca nad oboma. Brak piłki daje `cannot tell` tylko wtedy, gdy to ona by rozstrzygała.
 
 **Zawodnicy.** Detektorem może być wszystko, co zwraca ramki. Dołączony detektor szuka na trawie rzeczy, które nie są trawą, i jest przeznaczony do narysowanych obrazów. Do zdjęć służy adapter modeli YOLO w formacie ONNX i drugi dla biblioteki Ultralytics.
 
-Z samych pikseli, z tym prostym detektorem, 200 obrazów dało 71 dobrych decyzji, żadnej błędnej i 129 nierozstrzygniętych. W 69 z tych ostatnich zawodnicy się zasłaniają, a w 37 program nikogo nie znalazł przy piłce, więc nie było wiadomo, kto atakuje. Wcześniejszy przebieg na 200 innych obrazach dał 2 błędne decyzje. Poprawiłem ich przyczyny, są w tabeli niżej, i zmierzyłem wszystko jeszcze raz na nowych obrazach.
+Z samych pikseli, z tym prostym detektorem, 600 narysowanych obrazów z sędzią, które pokazują od 30 do 50 m boiska, dało 87 dobrych decyzji, żadnej błędnej i 513 nierozstrzygniętych. Przy tak małej liczbie jednoznacznych decyzji prawdziwy udział błędów może jednak sięgać 3,4 % (Clopper-Pearson, 95 %). W 263 nierozstrzygniętych ktoś bliżej linii bramkowej jest zasłonięty albo nie należy do żadnej drużyny, na przykład sędzia. W 170 program nikogo nie znalazł przy piłce, więc nie było wiadomo, kto atakuje, a w 31 nie było pewne, kto jest bramkarzem. Wcześniejsze przebiegi na innych obrazach dawały błędne decyzje. Ich przyczyny są usunięte (tabela niżej), a pomiar powtórzono na nowych obrazach.
 
 ## Co poszło nie tak i co zmieniłem
 
@@ -76,10 +76,12 @@ Z samych pikseli, z tym prostym detektorem, 200 obrazów dało 71 dobrych decyzj
 | czerwiec 2026 | progi 25 i 55 pikseli bez względu na zbliżenie | centymetry i błąd liczony dla każdego zdjęcia |
 | czerwiec 2026 | za atakującą uchodziła drużyna najbardziej wysuniętego zawodnika, a gdy na zdjęciu był bramkarz, zwykle jego | drużyna zawodnika przy piłce albo `--team` |
 | czerwiec 2026 | piłki nie znaleziono, a wynik i tak mówił o wysokim ryzyku spalonego | `cannot tell` |
-| czerwiec 2026 | bramkarz i sędzia trafiali na siłę do jednej z dwóch drużyn | trzeci kolor jest osobno |
+| czerwiec 2026 | bramkarz i sędzia trafiali na siłę do jednej z dwóch drużyn | trzeci kolor nie należy do żadnej drużyny, a każda osoba w tym kolorze może być bramkarzem albo sędzią |
 | ta wersja | dwóch zawodników w jednej ramce miało pomieszany kolor koszulki, program brał ich za sędziego i pewnie ogłaszał brak spalonego | zasłaniający się zawodnicy blokują decyzję, `tests/test_picture.py` |
 | ta wersja | trzech zawodników w jednej ramce: liczył się tylko ten z przodu, choć ten z tyłu był bliżej bramki | ramka sięga tak daleko, jak może stać jej ostatni zawodnik |
-| ta wersja | bramkarz wzięty za zawodnika z pola był liczony dwa razy, raz na zdjęciu i raz poza nim | przeciwnik bliżej niż 11 m od linii bramkowej liczy się jako bramkarz |
+| ta wersja | bramkarz wzięty za zawodnika z pola był liczony dwa razy, raz na zdjęciu i raz poza nim | program rozstrzyga osobno dla każdego możliwego bramkarza, na zdjęciu i poza nim, a decyzja jest jednoznaczna tylko wtedy, gdy wszystkie wyniki są takie same |
+| ta wersja | sędzia był liczony jako bramkarz albo program nie znalazł bramkarza na tle siatki, a błędna odpowiedź i tak była jednoznaczna | to samo sprawdzenie, a gdy wyniki się różnią, `cannot tell`, `tests/test_last_men.py` |
+| ta wersja | białe spodenki na linii boiska znikały razem z farbą, więc program gubił ostatniego obrońcę i nic o tym nie mówił | luka między koszulką a getrami jest wypełniana, a każdy inny kolorowy kawałek od pół metra wysokości liczy się jako zasłonięty zawodnik |
 | ta wersja | homografia nie ma skali, a kod rysujący oczekiwał metrów, więc linie boiska uchodziły za zawodników | skala jest ustalana przed rysowaniem |
 
 ## Uruchomienie
@@ -109,7 +111,7 @@ offside check runs/sim/scene_00.png --points corner-far=814,218 box-front-far=56
 
 Z modelem YOLO11 wyeksportowanym do ONNX: `pip install -e ".[onnx]"`, a potem `--model yolo11n.onnx`. Opcja `--attack left` jest dla bramki po lewej stronie, a `--boxes plik.json` przyjmuje własne ramki.
 
-Polecenie `offside study` powtarza wszystkie liczby z tej strony i zapisuje je w [results.json](results.json). Na dwóch współdzielonych rdzeniach trwało to 17 minut. Notatnik [notebooks/offside.ipynb](notebooks/offside.ipynb) pokazuje jedną sytuację z obrazami.
+Polecenie `offside study` powtarza wszystkie liczby z tej strony i zapisuje je w [results.json](results.json). Na dwóch współdzielonych rdzeniach trwa to około 20 minut. Notatnik [notebooks/offside.ipynb](notebooks/offside.ipynb) pokazuje jedną sytuację z obrazami.
 
 ## Struktura
 
@@ -123,9 +125,10 @@ tools/        films.py, match.py i make_assets.py rysują obrazy
 
 ## Ograniczenia
 
-- Program był sprawdzany tylko na obrazach symulowanych i narysowanych. Nie mierzyłem go na zdjęciach z prawdziwych meczów, a z prawdziwym detektorem i prawdziwymi koszulkami wynik będzie gorszy. Adapter ONNX sprawdziłem na małym sztucznym modelu, a nie na YOLO.
+- Program był sprawdzany tylko na obrazach symulowanych i narysowanych. Na zdjęciach z prawdziwych meczów nie był sprawdzany, a z prawdziwym detektorem i prawdziwymi koszulkami wynik będzie gorszy. Adapter ONNX był sprawdzony na małym sztucznym modelu, a nie na YOLO.
 - Zdjęcie musi pokazywać moment podania, program go nie szuka.
-- Ocenia samą pozycję, a nie to, czy zawodnik bierze udział w grze.
+- Gdy program nie znajdzie bramkarza, zakłada, że stoi on blisko swojej bramki, a opcja `--unseen` to zmienia.
+- Program ocenia samą pozycję. Nie wie, czy zawodnik bierze udział w grze ani czy piłkę zagrano z rzutu od bramki, z wrzutu albo z rzutu rożnego, przy których spalonego nie ma.
 - Nie uwzględnia zniekształceń obiektywu i zakłada boisko 105 x 68 m.
 - Przyjmuje, że piłka leży na ziemi.
 - Kamera musi stać przy dłuższym boku boiska, a linie muszą być białe na zielonym.
