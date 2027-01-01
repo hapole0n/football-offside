@@ -47,6 +47,14 @@ def test_the_limit_behind_a_small_count():
     assert study.upper_limit(0, 71) == pytest.approx(1 - 0.05 ** (1 / 71), abs=1e-6)
     assert study.upper_limit(1, 100) == pytest.approx(0.0466, abs=1e-4)
     assert study.upper_limit(3, 3) == 1
+    assert study.upper_limit(0, 87, 0.975) == pytest.approx(1 - 0.025 ** (1 / 87), abs=1e-6)  # end of the two-sided one
+
+
+def test_the_lead_of_a_clear_answer_belongs_to_the_right_defender():
+    """A defender near the goal line could be the goalkeeper too. The answer is clear, but the lead must not be his."""
+    row = study.judged(529, 61)
+    assert row["kind"] == "right"
+    assert abs(row["lead_cm"] - row["true_cm"]) <= row["error_cm"] < 40
 
 
 def test_the_referee_does_not_change_the_situation():

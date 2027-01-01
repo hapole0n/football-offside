@@ -234,7 +234,8 @@ def picture(i: int, seed: int, size: tuple[int, int] = (1280, 720), view_m: tupl
 
 
 def judged(i: int, seed: int) -> dict:
-    """The whole way for one drawn picture: lines, players, teams, decision."""
+    """The whole way for one drawn picture: lines, players, teams, decision. A clear answer also gets its lead, the
+    error of it and the true lead of the attacker closest to the goal line, all in centimetres."""
     s, cam, wide = picture(i, seed)
     out = {"picture": i, "view_m": round(wide, 1), "truth": s.truth.verdict.value}
     im = frame(s, cam)
@@ -246,7 +247,13 @@ def judged(i: int, seed: int) -> dict:
     e = np.abs(r.calibration.to_pitch(cam.project(np.column_stack([on, np.zeros(5)])))[:, 0] - s.line).max()
     v = r.ruling.verdict
     why = "too close" if v is Verdict.CLOSE else r.ruling.reason
-    return {**out, "kind": _kind(v.value, out["truth"]), "why": why, "shift_cm": round(100 * float(e), 2)}
+    out |= {"kind": _kind(v.value, out["truth"]), "why": why, "shift_cm": round(100 * float(e), 2)}
+    m = r.ruling.margin
+    if v in (Verdict.OFFSIDE, Verdict.ONSIDE) and m is not None:
+        true = replace(s, receiver=int(np.argmax([f.foremost for f in s.attackers]))).truth.margin.metres
+        out |= {"lead_cm": round(100 * m.metres, 1), "error_cm": round(196 * m.sigma, 1)}
+        out["true_cm"] = round(100 * true, 1)
+    return out
 
 
 def upper_limit(wrong: int, n: int, level: float = 0.95) -> float:
@@ -284,6 +291,10 @@ def summary(rows: list[dict], seed: int) -> dict:
         "open_share": round(c["open"] / len(rows), 3),
         "clear": clear,
         "wrong_share_at_most": round(upper_limit(c["wrong"], clear), 4),
+        "two_sided_at_most": round(upper_limit(c["wrong"], clear, 0.975), 4),
+        "leads_within_their_error": sum(
+            abs(r["lead_cm"] - r["true_cm"]) <= r["error_cm"] for r in rows if r.get("lead_cm") is not None
+        ),
         "narrower_than_36_m": {k: sum(r["kind"] == k for r in narrow) for k in ("right", "wrong", "open")},
         "open_because": dict(Counter(r["why"] for r in rows if r["kind"] == "open").most_common()),
         "wrong_pictures": [r["picture"] for r in rows if r["kind"] == "wrong"],

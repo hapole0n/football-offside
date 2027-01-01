@@ -628,6 +628,8 @@
   "open_share": 0.855,
   "clear": 87,
   "wrong_share_at_most": 0.0338,
+  "two_sided_at_most": 0.0415,
+  "leads_within_their_error": 84,
   "narrower_than_36_m": {
    "right": 20,
    "wrong": 0,
