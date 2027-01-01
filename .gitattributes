@@ -1,0 +1,4 @@
+* text=auto eol=lf
+original/** -text
+*.webp binary
+*.png binary

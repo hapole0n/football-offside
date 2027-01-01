@@ -1,0 +1,648 @@
+{
+ "seconds": {
+  "body": 11,
+  "decisions": 174,
+  "angle": 299,
+  "zoom": 22,
+  "pictures": 698
+ },
+ "body": {
+  "bias": [
+   -0.069,
+   0.163,
+   0.0336
+  ],
+  "spread": [
+   0.0755,
+   0.0499,
+   0.0455
+  ],
+  "players": 4005,
+  "seed": 100
+ },
+ "decisions": {
+  "situations": 10000,
+  "seed": 1,
+  "box_px": 2.0,
+  "click_px": 1.5,
+  "margin_m": 1.5,
+  "angle_deg": 35,
+  "error": {
+   "n": 10000,
+   "median_cm": 12.2,
+   "p95_cm": 40.3,
+   "bias_cm": 1.7,
+   "covered_by_95_percent_band": 0.938
+  },
+  "this_version": {
+   "right": 0.7573,
+   "open": 0.241,
+   "wrong": 0.0017
+  },
+  "counts": {
+   "open": 2410,
+   "right": 7573,
+   "wrong": 17
+  },
+  "first_version": {
+   "right": 0.4495,
+   "open": 0.2227,
+   "wrong": 0.3278
+  },
+  "first_version_counts": {
+   "wrong": 3278,
+   "open": 2227,
+   "right": 4495
+  },
+  "by_margin_cm": [
+   {
+    "from": 0,
+    "to": 10,
+    "n": 659,
+    "right": 0.0546,
+    "open": 0.9241,
+    "wrong": 0.0212,
+    "first_right": 0.3854,
+    "first_open": 0.2519,
+    "first_wrong": 0.3627
+   },
+   {
+    "from": 10,
+    "to": 20,
+    "n": 652,
+    "right": 0.1564,
+    "open": 0.8405,
+    "wrong": 0.0031,
+    "first_right": 0.3742,
+    "first_open": 0.2607,
+    "first_wrong": 0.365
+   },
+   {
+    "from": 20,
+    "to": 30,
+    "n": 664,
+    "right": 0.2892,
+    "open": 0.7093,
+    "wrong": 0.0015,
+    "first_right": 0.4142,
+    "first_open": 0.2274,
+    "first_wrong": 0.3584
+   },
+   {
+    "from": 30,
+    "to": 40,
+    "n": 701,
+    "right": 0.5278,
+    "open": 0.4722,
+    "wrong": 0.0,
+    "first_right": 0.4265,
+    "first_open": 0.2254,
+    "first_wrong": 0.3481
+   },
+   {
+    "from": 40,
+    "to": 50,
+    "n": 690,
+    "right": 0.7217,
+    "open": 0.2783,
+    "wrong": 0.0,
+    "first_right": 0.4507,
+    "first_open": 0.2087,
+    "first_wrong": 0.3406
+   },
+   {
+    "from": 50,
+    "to": 60,
+    "n": 623,
+    "right": 0.8299,
+    "open": 0.1701,
+    "wrong": 0.0,
+    "first_right": 0.4093,
+    "first_open": 0.2311,
+    "first_wrong": 0.3596
+   },
+   {
+    "from": 60,
+    "to": 70,
+    "n": 681,
+    "right": 0.909,
+    "open": 0.091,
+    "wrong": 0.0,
+    "first_right": 0.4288,
+    "first_open": 0.2335,
+    "first_wrong": 0.3377
+   },
+   {
+    "from": 70,
+    "to": 80,
+    "n": 644,
+    "right": 0.9425,
+    "open": 0.0575,
+    "wrong": 0.0,
+    "first_right": 0.4301,
+    "first_open": 0.2158,
+    "first_wrong": 0.354
+   },
+   {
+    "from": 80,
+    "to": 90,
+    "n": 671,
+    "right": 0.9598,
+    "open": 0.0402,
+    "wrong": 0.0,
+    "first_right": 0.462,
+    "first_open": 0.2191,
+    "first_wrong": 0.3189
+   },
+   {
+    "from": 90,
+    "to": 100,
+    "n": 646,
+    "right": 0.9799,
+    "open": 0.0201,
+    "wrong": 0.0,
+    "first_right": 0.4659,
+    "first_open": 0.2276,
+    "first_wrong": 0.3065
+   },
+   {
+    "from": 100,
+    "to": 110,
+    "n": 683,
+    "right": 0.9883,
+    "open": 0.0117,
+    "wrong": 0.0,
+    "first_right": 0.4846,
+    "first_open": 0.2123,
+    "first_wrong": 0.3031
+   },
+   {
+    "from": 110,
+    "to": 120,
+    "n": 669,
+    "right": 0.9955,
+    "open": 0.0045,
+    "wrong": 0.0,
+    "first_right": 0.4783,
+    "first_open": 0.1973,
+    "first_wrong": 0.3244
+   },
+   {
+    "from": 120,
+    "to": 130,
+    "n": 667,
+    "right": 0.9955,
+    "open": 0.0045,
+    "wrong": 0.0,
+    "first_right": 0.4933,
+    "first_open": 0.2114,
+    "first_wrong": 0.2954
+   },
+   {
+    "from": 130,
+    "to": 140,
+    "n": 701,
+    "right": 1.0,
+    "open": 0.0,
+    "wrong": 0.0,
+    "first_right": 0.5178,
+    "first_open": 0.1954,
+    "first_wrong": 0.2867
+   },
+   {
+    "from": 140,
+    "to": 150,
+    "n": 649,
+    "right": 1.0,
+    "open": 0.0,
+    "wrong": 0.0,
+    "first_right": 0.5146,
+    "first_open": 0.2265,
+    "first_wrong": 0.2589
+   }
+  ]
+ },
+ "angle": [
+  {
+   "angle_deg": -50,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 13.6,
+   "p95_cm": 42.6,
+   "bias_cm": 1.8,
+   "covered_by_95_percent_band": 0.954
+  },
+  {
+   "angle_deg": -40,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 11.6,
+   "p95_cm": 36.1,
+   "bias_cm": 1.3,
+   "covered_by_95_percent_band": 0.951
+  },
+  {
+   "angle_deg": -30,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 12.2,
+   "p95_cm": 34.9,
+   "bias_cm": 0.8,
+   "covered_by_95_percent_band": 0.927
+  },
+  {
+   "angle_deg": -20,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 9.7,
+   "p95_cm": 31.5,
+   "bias_cm": 2.3,
+   "covered_by_95_percent_band": 0.925
+  },
+  {
+   "angle_deg": -10,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 10.0,
+   "p95_cm": 30.1,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.906
+  },
+  {
+   "angle_deg": 0,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 7.2,
+   "p95_cm": 28.0,
+   "bias_cm": 2.9,
+   "covered_by_95_percent_band": 0.896
+  },
+  {
+   "angle_deg": 10,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 7.7,
+   "p95_cm": 26.0,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.941
+  },
+  {
+   "angle_deg": 20,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 9.3,
+   "p95_cm": 30.5,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.95
+  },
+  {
+   "angle_deg": 30,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 10.4,
+   "p95_cm": 33.9,
+   "bias_cm": 2.3,
+   "covered_by_95_percent_band": 0.949
+  },
+  {
+   "angle_deg": 40,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 12.3,
+   "p95_cm": 39.0,
+   "bias_cm": 1.6,
+   "covered_by_95_percent_band": 0.948
+  },
+  {
+   "angle_deg": 50,
+   "box_px": 0.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 14.9,
+   "p95_cm": 52.1,
+   "bias_cm": 0.2,
+   "covered_by_95_percent_band": 0.92
+  },
+  {
+   "angle_deg": -50,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 24.3,
+   "p95_cm": 74.7,
+   "bias_cm": 1.9,
+   "covered_by_95_percent_band": 0.958
+  },
+  {
+   "angle_deg": -40,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 20.5,
+   "p95_cm": 61.4,
+   "bias_cm": -0.0,
+   "covered_by_95_percent_band": 0.949
+  },
+  {
+   "angle_deg": -30,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 16.8,
+   "p95_cm": 49.6,
+   "bias_cm": 1.4,
+   "covered_by_95_percent_band": 0.936
+  },
+  {
+   "angle_deg": -20,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 13.8,
+   "p95_cm": 41.9,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.926
+  },
+  {
+   "angle_deg": -10,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 10.4,
+   "p95_cm": 36.0,
+   "bias_cm": 1.9,
+   "covered_by_95_percent_band": 0.925
+  },
+  {
+   "angle_deg": 0,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 9.4,
+   "p95_cm": 30.0,
+   "bias_cm": 2.6,
+   "covered_by_95_percent_band": 0.905
+  },
+  {
+   "angle_deg": 10,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 9.8,
+   "p95_cm": 30.8,
+   "bias_cm": 1.7,
+   "covered_by_95_percent_band": 0.94
+  },
+  {
+   "angle_deg": 20,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 13.0,
+   "p95_cm": 38.8,
+   "bias_cm": 1.5,
+   "covered_by_95_percent_band": 0.946
+  },
+  {
+   "angle_deg": 30,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 14.6,
+   "p95_cm": 46.5,
+   "bias_cm": 3.0,
+   "covered_by_95_percent_band": 0.943
+  },
+  {
+   "angle_deg": 40,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 17.8,
+   "p95_cm": 59.7,
+   "bias_cm": 0.7,
+   "covered_by_95_percent_band": 0.945
+  },
+  {
+   "angle_deg": 50,
+   "box_px": 2.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 24.3,
+   "p95_cm": 78.4,
+   "bias_cm": 0.8,
+   "covered_by_95_percent_band": 0.953
+  },
+  {
+   "angle_deg": -50,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 44.2,
+   "p95_cm": 136.2,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.955
+  },
+  {
+   "angle_deg": -40,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 35.6,
+   "p95_cm": 108.8,
+   "bias_cm": -0.3,
+   "covered_by_95_percent_band": 0.945
+  },
+  {
+   "angle_deg": -30,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 23.9,
+   "p95_cm": 82.8,
+   "bias_cm": 1.9,
+   "covered_by_95_percent_band": 0.95
+  },
+  {
+   "angle_deg": -20,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 18.2,
+   "p95_cm": 58.5,
+   "bias_cm": 1.8,
+   "covered_by_95_percent_band": 0.943
+  },
+  {
+   "angle_deg": -10,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 15.9,
+   "p95_cm": 43.8,
+   "bias_cm": 1.9,
+   "covered_by_95_percent_band": 0.944
+  },
+  {
+   "angle_deg": 0,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 12.3,
+   "p95_cm": 37.9,
+   "bias_cm": 2.6,
+   "covered_by_95_percent_band": 0.921
+  },
+  {
+   "angle_deg": 10,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 13.1,
+   "p95_cm": 39.4,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.953
+  },
+  {
+   "angle_deg": 20,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 17.7,
+   "p95_cm": 49.8,
+   "bias_cm": 1.5,
+   "covered_by_95_percent_band": 0.948
+  },
+  {
+   "angle_deg": 30,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 22.2,
+   "p95_cm": 68.6,
+   "bias_cm": 1.3,
+   "covered_by_95_percent_band": 0.946
+  },
+  {
+   "angle_deg": 40,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 28.7,
+   "p95_cm": 91.3,
+   "bias_cm": -0.8,
+   "covered_by_95_percent_band": 0.958
+  },
+  {
+   "angle_deg": 50,
+   "box_px": 4.0,
+   "click_px": 1.5,
+   "n": 800,
+   "median_cm": 39.5,
+   "p95_cm": 130.7,
+   "bias_cm": 3.8,
+   "covered_by_95_percent_band": 0.958
+  }
+ ],
+ "zoom": [
+  {
+   "view_m": 25,
+   "pixels_per_metre": 76.8,
+   "n": 800,
+   "median_cm": 9.8,
+   "p95_cm": 29.9,
+   "bias_cm": 2.2,
+   "covered_by_95_percent_band": 0.922
+  },
+  {
+   "view_m": 35,
+   "pixels_per_metre": 54.9,
+   "n": 800,
+   "median_cm": 10.0,
+   "p95_cm": 31.4,
+   "bias_cm": 2.1,
+   "covered_by_95_percent_band": 0.932
+  },
+  {
+   "view_m": 45,
+   "pixels_per_metre": 42.7,
+   "n": 800,
+   "median_cm": 10.6,
+   "p95_cm": 35.1,
+   "bias_cm": 1.2,
+   "covered_by_95_percent_band": 0.924
+  },
+  {
+   "view_m": 60,
+   "pixels_per_metre": 32.0,
+   "n": 800,
+   "median_cm": 12.2,
+   "p95_cm": 37.9,
+   "bias_cm": 1.9,
+   "covered_by_95_percent_band": 0.941
+  },
+  {
+   "view_m": 80,
+   "pixels_per_metre": 24.0,
+   "n": 800,
+   "median_cm": 14.4,
+   "p95_cm": 44.4,
+   "bias_cm": 1.6,
+   "covered_by_95_percent_band": 0.939
+  }
+ ],
+ "pictures": {
+  "pictures": 600,
+  "seed": 61,
+  "size": [
+   1280,
+   720
+  ],
+  "view_m": [
+   30,
+   50
+  ],
+  "referee": true,
+  "lines": {
+   "found": 569,
+   "wrong": 2,
+   "refused": 29
+  },
+  "line_shift_median_cm": 2.5,
+  "line_shift_p95_cm": 14.0,
+  "decisions": {
+   "right": 87,
+   "wrong": 0,
+   "open": 513
+  },
+  "open_share": 0.855,
+  "clear": 87,
+  "wrong_share_at_most": 0.0338,
+  "two_sided_at_most": 0.0415,
+  "leads_within_their_error": 84,
+  "narrower_than_36_m": {
+   "right": 20,
+   "wrong": 0,
+   "open": 174
+  },
+  "open_because": {
+   "players closer to the goal line hide each other or belong to no team": 263,
+   "nobody found at the ball, so the attacking team is not known, give --team": 170,
+   "not certain who the goalkeeper is, give --unseen": 31,
+   "lines not found": 29,
+   "too close": 16,
+   "no attacker found apart from the one with the ball": 4
+  },
+  "wrong_pictures": []
+ }
+}
