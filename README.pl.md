@@ -10,7 +10,7 @@
 
 Program dostaje jedno zdjęcie z meczu, znajduje na nim boisko, rysuje linię spalonego w perspektywie i podaje, o ile centymetrów napastnik ją wyprzedza. Podaje też, jak duży może być błąd tej liczby. Gdy przewaga jest mniejsza od błędu, odpowiedź brzmi `close`, czyli za blisko, żeby rozstrzygnąć.
 
-Wszystko jest tu symulowane albo narysowane, programu nie sprawdzono na żadnym zdjęciu z prawdziwego meczu. W 10 000 symulowanych sytuacji podane były punkty boiska (z błędem 1,5 px), ramki zawodników (z błędem 2 px), drużyny i napastnik. Połowa zmierzonych przewag różni się od prawdy najwyżej o 12 cm, a 95 % najwyżej o 40 cm. Jednoznaczna decyzja była błędna w 17 sytuacjach (0,17 %), a 24 % program zostawił bez rozstrzygnięcia. Pierwsza wersja z czerwca 2026 myliła się w 33 % tych samych sytuacji. Gdy program musi sam znaleźć wszystko na narysowanych obrazach, nie rozstrzyga 86 % z nich.
+Wszystko jest tu symulowane albo narysowane, tej wersji nie sprawdzono na żadnym zdjęciu z prawdziwego meczu. W 10 000 symulowanych sytuacji podane były punkty boiska (z błędem 1,5 px), ramki zawodników (z błędem 2 px), drużyny i napastnik. Połowa zmierzonych przewag różni się od prawdy najwyżej o 12 cm, a 95 % najwyżej o 40 cm. Jednoznaczna decyzja była błędna w 17 sytuacjach (0,17 %), a 24 % program zostawił bez rozstrzygnięcia. Pierwsza wersja z czerwca 2026 myliła się w 33 % tych samych sytuacji. Gdy program musi sam znaleźć wszystko na narysowanych obrazach, nie rozstrzyga 86 % z nich.
 
 ![Dwa ataki, jeden bez spalonego i jeden ze spalonym, ze zmierzoną przewagą, pasem błędu i prawdziwą przewagą](docs/assets/attack.webp)
 
@@ -66,7 +66,7 @@ flowchart LR
 
 **Zawodnicy.** Detektorem może być wszystko, co zwraca ramki. Dołączony detektor szuka na trawie rzeczy, które nie są trawą, i jest przeznaczony do narysowanych obrazów. Do zdjęć służy adapter modeli YOLO w formacie ONNX i drugi dla biblioteki Ultralytics.
 
-Z samych pikseli, z tym prostym detektorem, 600 narysowanych obrazów z sędzią, które pokazują od 30 do 50 m boiska, dało 87 dobrych decyzji, żadnej błędnej i 513 nierozstrzygniętych. Przy tak małej liczbie jednoznacznych decyzji prawdziwy udział błędów może jednak sięgać 3,4 % (Clopper-Pearson, 95 %). W 263 nierozstrzygniętych ktoś bliżej linii bramkowej jest zasłonięty albo nie należy do żadnej drużyny, na przykład sędzia. W 170 program nikogo nie znalazł przy piłce, więc nie było wiadomo, kto atakuje, a w 31 nie było pewne, kto jest bramkarzem. Wcześniejsze przebiegi na innych obrazach dawały błędne decyzje. Ich przyczyny są usunięte (tabela niżej), a pomiar powtórzono na nowych obrazach.
+Z samych pikseli, z tym prostym detektorem, 600 narysowanych obrazów z sędzią, które pokazują od 30 do 50 m boiska, dało 87 dobrych decyzji, żadnej błędnej i 513 nierozstrzygniętych. Przy tak małej liczbie jednoznacznych decyzji prawdziwy udział błędów może jednak sięgać 3,4 % (granica jednostronna, Clopper-Pearson, 95 %; przedział dwustronny kończy się na 4,2 %). W 84 z tych 87 wypisana przewaga różniła się od prawdy najwyżej o swój błąd. W 263 nierozstrzygniętych ktoś bliżej linii bramkowej jest zasłonięty albo nie należy do żadnej drużyny, na przykład sędzia. W 170 program nikogo nie znalazł przy piłce, więc nie było wiadomo, kto atakuje, a w 31 nie było pewne, kto jest bramkarzem. Wcześniejsze przebiegi na innych obrazach dawały błędne decyzje. Ich przyczyny są usunięte (tabela niżej), a pomiar powtórzono na nowych obrazach.
 
 ## Co poszło nie tak i co zmieniłem
 
@@ -81,7 +81,8 @@ Z samych pikseli, z tym prostym detektorem, 600 narysowanych obrazów z sędzią
 | ta wersja | trzech zawodników w jednej ramce: liczył się tylko ten z przodu, choć ten z tyłu był bliżej bramki | ramka sięga tak daleko, jak może stać jej ostatni zawodnik |
 | ta wersja | bramkarz wzięty za zawodnika z pola był liczony dwa razy, raz na zdjęciu i raz poza nim | program rozstrzyga osobno dla każdego możliwego bramkarza, na zdjęciu i poza nim, a decyzja jest jednoznaczna tylko wtedy, gdy wszystkie wyniki są takie same |
 | ta wersja | sędzia był liczony jako bramkarz albo program nie znalazł bramkarza na tle siatki, a błędna odpowiedź i tak była jednoznaczna | to samo sprawdzenie, a gdy wyniki się różnią, `cannot tell`, `tests/test_last_men.py` |
-| ta wersja | białe spodenki na linii boiska znikały razem z farbą, więc program gubił ostatniego obrońcę i nic o tym nie mówił | luka między koszulką a getrami jest wypełniana, a każdy inny kolorowy kawałek od pół metra wysokości liczy się jako zasłonięty zawodnik |
+| ta wersja | białe spodenki na linii boiska znikały razem z farbą, więc program gubił ostatniego obrońcę i nic o tym nie mówił | luka między koszulką a getrami jest wypełniana, a każdy inny kolorowy kawałek od pół metra wysokości liczy się jako zasłonięty zawodnik, chyba że ucina go brzeg obrazu |
+| ta wersja | gdy nie było pewne, kto jest bramkarzem, linia przechodziła przez niewłaściwego obrońcę, choć decyzja była dobra | linia dla bramkarza stojącego blisko swojej bramki i dopisek przy decyzji, `tests/test_last_men_2.py` |
 | ta wersja | homografia nie ma skali, a kod rysujący oczekiwał metrów, więc linie boiska uchodziły za zawodników | skala jest ustalana przed rysowaniem |
 
 ## Uruchomienie
@@ -109,7 +110,7 @@ Jeśli program nie znajdzie linii, wskaż co najmniej cztery punkty, które nie 
 offside check runs/sim/scene_00.png --points corner-far=814,218 box-front-far=567,264 box-front-near=955,502 area-front-near=1142,382
 ```
 
-Z modelem YOLO11 wyeksportowanym do ONNX: `pip install -e ".[onnx]"`, a potem `--model yolo11n.onnx`. Opcja `--attack left` jest dla bramki po lewej stronie, a `--boxes plik.json` przyjmuje własne ramki.
+Z modelem YOLO11 wyeksportowanym do ONNX: `pip install -e ".[onnx]"`, a potem `--model yolo11n.onnx`. Opcja `--attack left` jest dla bramki po lewej stronie, a `--boxes plik.json` przyjmuje własne ramki, w których można nazwać bramkarza i sędziego (`"team": "keeper"` albo `"referee"`).
 
 Polecenie `offside study` powtarza wszystkie liczby z tej strony i zapisuje je w [results.json](results.json). Na dwóch współdzielonych rdzeniach trwa to około 20 minut. Notatnik [notebooks/offside.ipynb](notebooks/offside.ipynb) pokazuje jedną sytuację z obrazami.
 
@@ -127,7 +128,8 @@ tools/        films.py, match.py i make_assets.py rysują obrazy
 
 - Program był sprawdzany tylko na obrazach symulowanych i narysowanych. Na zdjęciach z prawdziwych meczów nie był sprawdzany, a z prawdziwym detektorem i prawdziwymi koszulkami wynik będzie gorszy. Adapter ONNX był sprawdzony na małym sztucznym modelu, a nie na YOLO.
 - Zdjęcie musi pokazywać moment podania, program go nie szuka.
-- Gdy program nie znajdzie bramkarza, zakłada, że stoi on blisko swojej bramki, a opcja `--unseen` to zmienia.
+- Gdy nie jest pewne, kto jest bramkarzem, program podaje decyzję tylko wtedy, gdy każda możliwość prowadzi do tej samej. Linia i przewaga są wtedy liczone dla bramkarza stojącego blisko swojej bramki. Opcja `--unseen` podaje, ilu przeciwników stojących bliżej linii bramkowej niż napastnik jest poza obrazem albo nie zostało znalezionych. Bez niej program zakłada, że brakuje najwyżej jednego, bramkarza.
+- Zawodnika uciętego brzegiem obrazu program może nie znaleźć i o tym nie informuje.
 - Program ocenia samą pozycję. Nie wie, czy zawodnik bierze udział w grze ani czy piłkę zagrano z rzutu od bramki, z wrzutu albo z rzutu rożnego, przy których spalonego nie ma.
 - Nie uwzględnia zniekształceń obiektywu i zakłada boisko 105 x 68 m.
 - Przyjmuje, że piłka leży na ziemi.
@@ -137,7 +139,7 @@ Pomysły na później: rozdzielanie zawodników, którzy się zasłaniają, drug
 
 ## O projekcie
 
-To mały własny projekt. Pierwsza wersja jest z 14 czerwca 2026: YOLO11n znajdował zawodników i piłkę, algorytm k-średnich dzielił ich na drużyny, a linia przechodziła przez przedostatniego obrońcę. Wszystko poza `original/` powstało w grudniu 2026. Cztery obrazy testowe pierwszej wersji były klatkami z transmisji telewizyjnych, dlatego ich tu nie ma.
+To mały własny projekt. Pierwsza wersja jest z 14 czerwca 2026: YOLO11n znajdował zawodników i piłkę, algorytm k-średnich dzielił ich na drużyny, a linia przechodziła przez przedostatniego obrońcę. Wszystko poza `original/` powstało w grudniu 2026 i styczniu 2027. Cztery obrazy testowe pierwszej wersji były klatkami z transmisji telewizyjnych, dlatego ich tu nie ma.
 
 Pliki z `original/` trafiły do gita w grudniu 2026, a każdy commit ma datę swoich plików. Wszystko inne ma datę dnia, w którym powstało.
 

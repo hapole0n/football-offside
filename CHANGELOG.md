@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (2026-12-27)
+## 1.0.0 (2027-01-01)
 
 - The pitch is found in the picture without clicks (`finder.py`), or from named points (`--points`).
 - The offside line follows the perspective. The first version drew a vertical line at the middle of a box.

@@ -10,7 +10,7 @@ English | [Polski](README.pl.md)
 
 The program takes one picture of a football match, finds the pitch in it, draws the offside line in perspective and says how many centimetres the attacker is ahead. It also says how large the error of that number is. When the lead is smaller than the error, the answer is `close`.
 
-Everything here is simulated or drawn, the program was never tried on a photo of a real match. In 10 000 simulated situations the points of the pitch (1.5 px off), the boxes of the players (2 px off), the teams and the attacker were given. Half of the measured leads are within 12 cm of the truth, 95 % are within 40 cm. A clear decision was wrong in 17 situations (0.17 %), and 24 % were left open. The first version from June 2026 was wrong in 33 % of the same situations. When the program has to find everything in drawn pictures by itself, it leaves 86 % of them open.
+Everything here is simulated or drawn, this version was never tried on a photo of a real match. In 10 000 simulated situations the points of the pitch (1.5 px off), the boxes of the players (2 px off), the teams and the attacker were given. Half of the measured leads are within 12 cm of the truth, 95 % are within 40 cm. A clear decision was wrong in 17 situations (0.17 %), and 24 % were left open. The first version from June 2026 was wrong in 33 % of the same situations. When the program has to find everything in drawn pictures by itself, it leaves 86 % of them open.
 
 ![Two attacks, one onside and one offside, with the measured lead, its error band and the true lead](docs/assets/attack.webp)
 
@@ -66,7 +66,7 @@ flowchart LR
 
 **The players.** A detector is anything that returns boxes. The one that is included looks for things on the grass that are not grass, and it is made for drawn pictures. For photos there is an adapter for YOLO models in ONNX and one for Ultralytics.
 
-From pixels alone, with that simple detector, 600 drawn pictures with a referee, which show 30 to 50 m of the pitch, gave 87 right decisions, no wrong one and 513 open ones. With so few clear decisions the true share of wrong ones can still be up to 3.4 % (Clopper-Pearson, 95 %). In 263 of the open ones somebody closer to the goal line is hidden or belongs to no team, for example the referee. In 170 nobody was found at the ball, so the attacking team was not known, and in 31 it was not certain who the goalkeeper is. Earlier runs on other pictures gave wrong decisions. Their causes are corrected (table below) and the measurement was repeated on new pictures.
+From pixels alone, with that simple detector, 600 drawn pictures with a referee, which show 30 to 50 m of the pitch, gave 87 right decisions, no wrong one and 513 open ones. With so few clear decisions the true share of wrong ones can still be up to 3.4 % (one-sided limit, Clopper-Pearson, 95 %; the two-sided interval ends at 4.2 %). In 84 of the 87 the printed lead was within its own error of the truth. In 263 of the open ones somebody closer to the goal line is hidden or belongs to no team, for example the referee. In 170 nobody was found at the ball, so the attacking team was not known, and in 31 it was not certain who the goalkeeper is. Earlier runs on other pictures gave wrong decisions. Their causes are corrected (table below) and the measurement was repeated on new pictures.
 
 ## What went wrong and what I changed
 
@@ -81,7 +81,8 @@ From pixels alone, with that simple detector, 600 drawn pictures with a referee,
 | this version | three players in one box: only the front one was considered, although the one at the back was closer to the goal | the box counts as far as its last player can reach |
 | this version | a goalkeeper taken for a field player was counted twice, once in the picture and once outside it | the decision is made once for every possible goalkeeper, in the picture or outside it, and is clear only when all agree |
 | this version | a referee was counted as the goalkeeper, or a goalkeeper in front of the net was not found, and the wrong answer was still clear | the same check, otherwise `cannot tell`, `tests/test_last_men.py` |
-| this version | white shorts on a painted line were removed with the paint, so the last defender disappeared and nothing was said | the gap between shirt and socks is filled, any other coloured piece from half a metre up counts as a hidden player |
+| this version | white shorts on a painted line were removed with the paint, so the last defender disappeared and nothing was said | the gap between shirt and socks is filled, any other coloured piece from half a metre up counts as a hidden player, unless the edge of the picture cuts it |
+| this version | when it was not certain who the goalkeeper is, the line went through the wrong defender, although the decision was right | the line for a goalkeeper near his goal, and a note next to the decision, `tests/test_last_men_2.py` |
 | this version | a homography has no scale, the drawing code expected metres, so painted lines were taken for players | the scale is set before drawing |
 
 ## Run it
@@ -109,7 +110,7 @@ When the lines are not found, name at least four points, not all on one line. `o
 offside check runs/sim/scene_00.png --points corner-far=814,218 box-front-far=567,264 box-front-near=955,502 area-front-near=1142,382
 ```
 
-With a YOLO11 model that you exported to ONNX: `pip install -e ".[onnx]"`, then `--model yolo11n.onnx`. `--attack left` is for the goal on the left, `--boxes file.json` takes your own boxes.
+With a YOLO11 model that you exported to ONNX: `pip install -e ".[onnx]"`, then `--model yolo11n.onnx`. `--attack left` is for the goal on the left, `--boxes file.json` takes your own boxes, and the goalkeeper and the referee can be named in it (`"team": "keeper"` or `"referee"`).
 
 `offside study` repeats every number on this page and writes [results.json](results.json). It takes about 20 minutes on two shared cores. [notebooks/offside.ipynb](notebooks/offside.ipynb) goes through one situation with pictures.
 
@@ -127,7 +128,8 @@ tools/        films.py, match.py and make_assets.py draw the pictures
 
 - Tested only on simulated and drawn pictures. It was not measured on photos of real matches, and a real detector and real shirts will be worse. The ONNX adapter was tested with a small artificial model, not with YOLO.
 - The picture has to show the moment of the pass. The program does not look for it.
-- When no goalkeeper is found, the program assumes that he is near his goal, `--unseen` changes that.
+- When it is not certain who the goalkeeper is, the decision is given only if every possibility leads to the same one. The line and the lead are then those for a goalkeeper near his goal. `--unseen` says how many opponents closer to the goal line than the attacker are outside the picture or were not found. Without it the program assumes that at most one is missing, the goalkeeper.
+- A player cut by the edge of the picture can be missed, and the program does not say so.
 - It judges the position only. It does not know whether the player takes part in play or whether the ball comes from a goal kick, a throw-in or a corner, where there is no offside offence.
 - No lens distortion. The pitch is assumed to be 105 x 68 m.
 - The ball is taken as lying on the ground.
@@ -137,7 +139,7 @@ Ideas for later: splitting players who hide each other, a second camera, pose es
 
 ## About
 
-A small project of my own. The first version is from 14 June 2026: YOLO11n for players and ball, k-means for the teams, a line at the second last defender. Everything outside `original/` was written in December 2026. The four test pictures of the first version were frames of television broadcasts, so they are not here.
+A small project of my own. The first version is from 14 June 2026: YOLO11n for players and ball, k-means for the teams, a line at the second last defender. Everything outside `original/` was written in December 2026 and January 2027. The four test pictures of the first version were frames of television broadcasts, so they are not here.
 
 The files in `original/` were put into git in December 2026, each commit carries the date of its files. Everything else carries the day on which it was written.
 
