@@ -1,6 +1,7 @@
 """The line and the lead when it is not certain who the goalkeeper is, and the option --unseen."""
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -74,9 +75,13 @@ def defender_outside(field, attacker, keeper, outside, near, view_m, ahead):
 
 
 def test_a_goalkeeper_in_the_picture_counts_next_to_the_unseen_ones():
-    """Two are closer to the goal line, one of them is not in the picture: the decision is known, his place is not."""
+    """Two are closer to the goal line, one of them is not in the picture. From the colour alone the other one could be
+    a referee. With the name of the goalkeeper the decision is known, the place of the missing one is not."""
     scene, im = defender_outside([(85, 42), (81, 14), (79, 50)], 86.5, 102, 89, 86, 44, 4)
-    r = check(im, unseen=1)
+    found = check(im, unseen=1)
+    assert found.ruling.verdict is Verdict.UNKNOWN
+    assert sum(b.team == "keeper" for b in found.boxes) == 1
+    r = check(im, unseen=1, detector=SimpleNamespace(detect=lambda rgb, cal: found.boxes))
     assert r.ruling.verdict is scene.truth.verdict is Verdict.ONSIDE
     assert r.ruling.margin is None
     assert r.line_x is None

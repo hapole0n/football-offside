@@ -129,7 +129,7 @@ tools/        films.py, match.py and make_assets.py draw the pictures
 - Tested only on simulated and drawn pictures. It was not measured on photos of real matches, and a real detector and real shirts will be worse. The ONNX adapter was tested with a small artificial model, not with YOLO.
 - The picture has to show the moment of the pass. The program does not look for it.
 - When it is not certain who the goalkeeper is, the decision is given only if every possibility leads to the same one. The line and the lead are then those for a goalkeeper near his goal. `--unseen` says how many opponents closer to the goal line than the attacker are outside the picture or were not found. Without it the program assumes that at most one is missing, the goalkeeper.
-- A player cut by the edge of the picture can be missed, and the program does not say so.
+- A player cut by the edge of the picture can be missed, and the program does not say so. When a defender behind the attacker was not found, an offside is still right, but its lead can be too large.
 - It judges the position only. It does not know whether the player takes part in play or whether the ball comes from a goal kick, a throw-in or a corner, where there is no offside offence.
 - No lens distortion. The pitch is assumed to be 105 x 68 m.
 - The ball is taken as lying on the ground.

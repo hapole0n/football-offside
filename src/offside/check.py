@@ -200,7 +200,8 @@ def decide(
         if len({r.verdict for r in every}) > 1:
             return Ruling(Verdict.UNKNOWN, KEEPER if unseen is None else STILL)
         usual = every[0]
-        return usual if all(r.margin == usual.margin for r in every) else replace(usual, reason=usual.reason + USUAL)
+        same = usual.margin is None or all(r.margin == usual.margin for r in every)
+        return usual if same else replace(usual, reason=usual.reason + USUAL)
 
     rulings = {i: rule(i) for i in attackers if i != holder}
     unclear = [
@@ -228,7 +229,8 @@ def _keepers(
     """Who the last men can be: opponents in the picture, how many more were not found, and if those stand closer to the
     goal line than everybody in the picture.
 
-    field: opponents in the shirt of the team. third: people in another colour, each is a goalkeeper or a referee.
+    field: opponents in the shirt of the team. third: people in another colour, each is a goalkeeper or a referee. When
+    one of them is close to the goal line and the goal is in the picture or nobody is missing, the others are referees.
     The first one is the usual case, a goalkeeper near his goal.
     """
     third = sorted(third, key=lambda i: -pos.x[i])
@@ -239,10 +241,10 @@ def _keepers(
     sure = bool(in_goal) and (visible or unseen == 0)
     more = unseen or 0
     cases = [([*field, i], more, False) for i in (in_goal if sure else third)]
-    if not sure and unseen != 0:  # the goalkeeper is outside the picture, or in front of the net and not found
-        cases.insert(0, (field, max(more, 1), True))
-    if near or (not third and (visible if unseen is None else unseen == 0)):
-        cases.append((field, more, False))  # a goalkeeper whose shirt looks like the shirts of his team
+    if unseen != 0:  # the goalkeeper is outside the picture, or in front of the net and not found
+        cases.insert(len(cases) if sure else 0, (field, max(more, 1), True))
+    if near or (visible and not third and unseen is None) or (unseen == 0 and not sure):
+        cases.append((field, more, False))  # his shirt looks like the shirts of his team, or he is behind the attacker
     return cases
 
 

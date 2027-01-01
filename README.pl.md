@@ -129,7 +129,7 @@ tools/        films.py, match.py i make_assets.py rysują obrazy
 - Program był sprawdzany tylko na obrazach symulowanych i narysowanych. Na zdjęciach z prawdziwych meczów nie był sprawdzany, a z prawdziwym detektorem i prawdziwymi koszulkami wynik będzie gorszy. Adapter ONNX był sprawdzony na małym sztucznym modelu, a nie na YOLO.
 - Zdjęcie musi pokazywać moment podania, program go nie szuka.
 - Gdy nie jest pewne, kto jest bramkarzem, program podaje decyzję tylko wtedy, gdy każda możliwość prowadzi do tej samej. Linia i przewaga są wtedy liczone dla bramkarza stojącego blisko swojej bramki. Opcja `--unseen` podaje, ilu przeciwników stojących bliżej linii bramkowej niż napastnik jest poza obrazem albo nie zostało znalezionych. Bez niej program zakłada, że brakuje najwyżej jednego, bramkarza.
-- Zawodnika uciętego brzegiem obrazu program może nie znaleźć i o tym nie informuje.
+- Zawodnika uciętego brzegiem obrazu program może nie znaleźć i o tym nie informuje. Gdy nie znajdzie obrońcy stojącego za napastnikiem, decyzja o spalonym jest nadal dobra, ale przewaga może być zawyżona.
 - Program ocenia samą pozycję. Nie wie, czy zawodnik bierze udział w grze ani czy piłkę zagrano z rzutu od bramki, z wrzutu albo z rzutu rożnego, przy których spalonego nie ma.
 - Nie uwzględnia zniekształceń obiektywu i zakłada boisko 105 x 68 m.
 - Przyjmuje, że piłka leży na ziemi.
