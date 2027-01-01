@@ -2,3 +2,4 @@
 original/** -text
 *.webp binary
 *.png binary
+*.ipynb linguist-documentation
