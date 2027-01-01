@@ -29,7 +29,10 @@ class Detector(Protocol):
 
 
 class FileDetector:
-    """Boxes from JSON: [{"box": [x1, y1, x2, y2], "label": "player", "team": "gold"}, ...], only box is needed."""
+    """Boxes from JSON: [{"box": [x1, y1, x2, y2], "label": "player", "team": "gold"}, ...], only box is needed.
+
+    The teams "keeper" and "referee" can be given alone, the others are then split by the colour of the shirt.
+    """
 
     def __init__(self, path: str | Path):
         self.boxes = [

@@ -58,6 +58,17 @@ def test_goalkeeper_outside_the_picture():
     assert judge([], Lead(9), FAR, unseen=2).verdict is Verdict.ONSIDE
 
 
+def test_no_lead_over_somebody_whose_place_is_not_known():
+    """One is closer to the goal line and not in the picture, but perhaps not as close as the goalkeeper in it."""
+    near_goal = judge(leads(-1.0, 4), Lead(9), FAR, unseen=1)
+    somewhere = judge(leads(-1.0, 4), Lead(9), FAR, unseen=1, beyond=False)
+    assert near_goal.margin.metres == -1.0
+    assert somewhere.verdict is Verdict.ONSIDE
+    assert somewhere.margin is None
+    assert somewhere.opponent is None
+    assert judge(leads(1.0, 4), Lead(9), FAR, unseen=1, beyond=False).margin.metres == 1.0
+
+
 def test_small_lead_is_close():
     r = judge([Lead(0.2, 0.15), Lead(-9, 0.15), Lead(5, 0.15)], Lead(9, 0.1), Lead(30, 0.1))
     assert r.verdict is Verdict.CLOSE

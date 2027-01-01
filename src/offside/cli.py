@@ -154,7 +154,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument(
         "--player", type=int, help="number of the attacker from --json; without it the one closest to the goal line"
     )
-    c.add_argument("--unseen", type=int, help="opponents outside the picture closer to the goal line")
+    c.add_argument(
+        "--unseen",
+        type=int,
+        help="opponents closer to the goal line than the attacker that are outside the picture or were not found",
+    )
     c.add_argument("--model", help="YOLO model, .onnx or .pt; without it the detector for drawn pictures")
     c.add_argument("--boxes", help="JSON file with boxes instead of a detector")
     c.add_argument("--sigma", type=float, default=1.5, help="how exact boxes and clicks are, in pixels")

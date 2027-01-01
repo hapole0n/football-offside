@@ -55,13 +55,16 @@ def judge(
     over_halfway: Lead,
     *,
     unseen: int = 0,
+    beyond: bool = True,
     k: float = CLEAR,
 ) -> Ruling:
     """Decides about one attacker.
 
     over_opponents: lead over every opponent in the picture, the goalkeeper too.
     over_ball: None when the ball was not found.
-    unseen: opponents outside the picture, closer to the goal line than everybody in it (often 1, the goalkeeper).
+    unseen: opponents closer to the goal line than the attacker that are outside the picture or were not found.
+    beyond: they are closer to it than everybody in the picture too (often 1, a goalkeeper near his goal). Otherwise
+    nobody knows where the second last opponent of an attacker behind him stands, so no lead is given.
     """
     order = sorted(range(len(over_opponents)), key=lambda i: over_opponents[i].metres)
     rank = 1 - unseen  # who is second last among those that are in the picture
@@ -72,6 +75,8 @@ def judge(
     if over_ball is not None and over_ball.not_ahead(k):
         return Ruling(Verdict.ONSIDE, "behind the ball or level with it", over_ball, "ball")
     if sum(o.not_ahead(k) for o in over_opponents) + unseen >= 2:
+        if unseen and not beyond:
+            second = None
         lead = None if second is None else over_opponents[second]
         return Ruling(
             Verdict.ONSIDE, "two opponents are closer to the goal line or level", lead, "second last opponent", second
